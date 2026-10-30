@@ -294,7 +294,7 @@ laNormalizeChars[s_String] := StringReplace[s, $laPrivateDoubleStruck];
 
 LeanCheck[src0_String, OptionsPattern[]] := Module[
   {src = laNormalizeChars[src0], mathlib, timeout, axioms, keep, dir, name, file, outFile, names, src2, lean, lake, cmd, cwd, run, parsed,
-   msgs, errors, warnings, sorries, status, ranges, thmStatus, res, guard, json},
+   msgs, errors, warnings, sorries, status, ranges, thmStatus, res, guard, json, body},
   guard = LeanSourceGuard[src];
   If[guard =!= {}, Message[LeanCheck::guard, StringRiffle[guard, ", "]]; Return[laRejectedResult[src, guard]]];
   mathlib = OptionValue["Mathlib"]; If[mathlib === Automatic, mathlib = laImportsMathlibQ[src]];
@@ -309,9 +309,12 @@ LeanCheck[src0_String, OptionsPattern[]] := Module[
   name = StringReplace[FileBaseName[name], Except[WordCharacter | "_"] -> "_"];
   file = FileNameJoin[{dir, name <> ".lean"}]; outFile = FileNameJoin[{dir, name <> ".out.txt"}];
   names = laTheoremNames[src];
-  src2 = src;
+  (* body = the text at the top of the written file; the line ranges of the declarations are counted in it
+     (with #print axioms the source is trimmed first, so a leading newline would shift every line by one) *)
+  body = If[axioms && names =!= {}, StringTrim[src, "\n"], src];
+  src2 = body;
   If[axioms && names =!= {},
-    src2 = StringTrim[src, "\n"] <> "\n\n" <> StringRiffle["#print axioms " <> # & /@ names, "\n"] <> "\n"];
+    src2 = body <> "\n\n" <> StringRiffle["#print axioms " <> # & /@ names, "\n"] <> "\n"];
   laWriteUTF8[file, src2];
   lean = LeanToolchainBinary["lean"]; lake = LeanToolchainBinary["lake"];
   json = OptionValue["OutputFormat"] === "JSON";
@@ -336,7 +339,7 @@ LeanCheck[src0_String, OptionsPattern[]] := Module[
     names =!= {}, "Proved",
     True, "OK"];
   (* per-theorem status from the line ranges of the declarations *)
-  ranges = laTheoremRanges[src, names];
+  ranges = laTheoremRanges[body, names];
   thmStatus = Association @ Table[
     n -> Which[
       run["TimedOut"], "Timeout",
@@ -734,7 +737,34 @@ laCofactors[target_, hs_, vars_] := Module[{n = Length[hs], tags, allvars, gb2, 
       coeffs[[i]] = Expand[qq[[1, 1]] /. Thread[tags -> hs]];
       rem = qq[[2]]],
     {i, n}];
-  {coeffs, (rem === 0) && (Expand[target - coeffs . hs] === 0)}];
+  If[(rem === 0) && (Expand[target - coeffs . hs] === 0), Return[{coeffs, True}]];
+  (* the tag reduction only finds cofactors when target is a polynomial in the h_i themselves (subalgebra membership);
+     e.g. x - y = y (x y - 1) - x (y^2 - 1) is in the ideal but not of that form.  Solve for the cofactors directly. *)
+  With[{lin = laCofactorsLinear[target, hs, vars]}, If[ListQ[lin], {lin, True}, {coeffs, False}]]];
+
+(* exact undetermined coefficients: target == Sum c_i h_i with deg c_i <= deg target - deg h_i + extra, extra = 0, 1, ...
+   (the cofactors may need degrees above deg target when the leading terms cancel); a linear system over Q *)
+laTotalDegree[p_, vars_] := If[Expand[p] === 0, 0, Max[Total /@ CoefficientRules[p, vars][[All, 1]]]];
+laMonomialsUpTo[vars_, d_Integer] := If[d < 0, {},
+  Times @@ (vars^#) & /@ Flatten[Table[FrobeniusSolve[ConstantArray[1, Length[vars]], k], {k, 0, d}], 1]];
+laCofactorsLinear[target_, hs_, vars_, maxExtra_ : 4, maxUnknowns_ : 3000] := Module[
+  {dt = laTotalDegree[target, vars], dh = laTotalDegree[#, vars] & /@ hs, n = Length[hs], res = $Failed},
+  Do[
+    Module[{monos, unk, cs, eqs, ba, x0, c},
+      monos = Table[laMonomialsUpTo[vars, dt - dh[[i]] + extra], {i, n}];
+      If[Total[Length /@ monos] > maxUnknowns, Break[]];
+      unk = Flatten[Table[laCofactorUnknown[i, k], {i, n}, {k, Length[monos[[i]]]}]];
+      If[unk === {}, Continue[]];
+      cs = Table[Sum[laCofactorUnknown[i, k] monos[[i, k]], {k, Length[monos[[i]]]}], {i, n}];
+      eqs = Values[CoefficientRules[Expand[target - cs . hs], vars]];
+      x0 = If[eqs === {}, ConstantArray[0, Length[unk]],
+        ba = Normal[CoefficientArrays[eqs, unk]];
+        Quiet @ Check[LinearSolve[ba[[2]], -ba[[1]]], $Failed]];
+      If[VectorQ[x0],
+        c = Expand[cs /. Thread[unk -> x0]];
+        If[Expand[target - c . hs] === 0, res = c; Break[]]]],
+    {extra, 0, maxExtra}];
+  res];
 
 (* exponent vectors of the declared factors by increasing total degree *)
 laCertificateSearch[g_, hs_, vars_, nds_, maxe_, inIdeal_, tl_ : 30] := Module[{found = False, exps = {}, factor, target, coeffs, ok},
@@ -1470,7 +1500,7 @@ LeanGeometryConjectures[scene_GeometricScene, opts : OptionsPattern[]] := Module
   concls = If[Head[conj] === GeometricScene, conj["Conclusions"], {}];
   If[!ListQ[concls], concls = {}];
   thms = Table[Quiet @ Check[LeanGeometryTheorem[scene, concls[[i]], "Name" -> "conjecture_" <> ToString[i], "InstanceCheck" -> False,
-      Sequence @@ FilterRules[{opts}, Except["Name" | "InstanceCheck", Options[LeanGeometryTheorem]]]], $Failed], {i, Length[concls]}];
+      Sequence @@ DeleteCases[FilterRules[{opts}, Options[LeanGeometryTheorem]], ("Name" | "InstanceCheck") -> _]], $Failed], {i, Length[concls]}];
   statuses = Table[Which[
       Head[thms[[i]]] =!= LeanTheorem, "Unsupported",
       thms[[i]]["CertificateStatus"] =!= "Found", "NoCertificate",
@@ -1891,15 +1921,22 @@ laLogicPicture[thm_LeanTheorem] := Module[{d = First[thm]["Data"], vars, body, p
       vars = d["Variables"]; body = d["Body"];
       pt = If[AssociationQ[d["Instance"]], N[Values[d["Instance"]]], None];
       If[ListQ[pt], r = Max[4, 1.5 Max[Abs[pt]]]];
+      (* Plot / RegionPlot hold their arguments: the iterator variables are bound with With (an iterator {vars[[1]], ...}
+         is not a symbol and the plot returned $Failed for every quantified formula) *)
       Which[
         Length[vars] == 1,
           plots = Cases[body, (Less | LessEqual | Greater | GreaterEqual | Equal)[a_, b_] :> {a, b}, {0, Infinity}];
-          Quiet @ Plot[Evaluate[Flatten[plots]], {vars[[1]], -r, r}, ImageSize -> 320, PlotLegends -> (TraditionalForm /@ Flatten[plots]),
-            Epilog -> If[ListQ[pt], {Red, PointSize[Large], Point[{#, 0}] & /@ pt}, {}], PlotLabel -> TraditionalForm[d["Formula"]]],
+          With[{v = vars[[1]]},
+            Quiet @ Plot[Evaluate[Flatten[plots]], {v, -r, r}, ImageSize -> 320, PlotLegends -> (TraditionalForm /@ Flatten[plots]),
+              Epilog -> If[ListQ[pt], {Red, PointSize[Large], Point[{#, 0}] & /@ pt}, {}], PlotLabel -> TraditionalForm[d["Formula"]]]],
         Length[vars] == 2 && FreeQ[body, Equal],
-          Quiet @ RegionPlot[Evaluate[LogicalExpand[body]], {vars[[1]], -r, r}, {vars[[2]], -r, r}, ImageSize -> 320,
-            FrameLabel -> vars, PlotLabel -> TraditionalForm[d["Formula"]],
-            Epilog -> If[ListQ[pt], {Red, PointSize[Large], Point[pt]}, {}]],
+          (* where the statement holds (inside the hypotheses of an implication) and where it fails (counterexamples) *)
+          With[{v1 = vars[[1]], v2 = vars[[2]],
+              regions = LogicalExpand /@ If[MatchQ[body, _Implies], {body[[1]] && body[[2]], body[[1]] && Not[body[[2]]]}, {body, Not[body]}]},
+            Quiet @ RegionPlot[regions, {v1, -r, r}, {v2, -r, r}, ImageSize -> 320,
+              PlotStyle -> {Directive[Opacity[0.45], RGBColor[0.3, 0.65, 0.35]], Directive[Opacity[0.6], RGBColor[0.85, 0.2, 0.15]]},
+              PlotLegends -> {"holds", "fails"}, FrameLabel -> vars, PlotLabel -> TraditionalForm[d["Formula"]],
+              Epilog -> If[ListQ[pt], {Red, PointSize[Large], Point[pt]}, {}]]],
         True, TraditionalForm[d["Formula"]]],
     _, TraditionalForm[d["Formula"]]]];
 
@@ -1925,7 +1962,8 @@ LeanLinkImport[src_String] := Module[{f, guard = LeanSourceGuard[src]},
   If[guard =!= {}, Message[LeanCheck::guard, StringRiffle[guard, ", "]]; Return[$Failed]];
   If[laImportsMathlibQ[src], Message[LeanLinkImport::mathlib]; Return[$Failed]];
   If[!MemberQ[$Packages, "Wolfram`LeanLink`"], Quiet @ Check[Needs["Wolfram`LeanLink`"], Message[LeanLinkImport::noleanlink]; Return[$Failed]]];
-  f = Symbol["Wolfram`LeanLink`LeanImportString"];
+  (* Symbol[Identity[...]], not a literal Symbol["Ctx`name"]: a literal lookup that once came back unevaluated stays unevaluated on every later call (WL 15, 2026-10-30) *)
+  f = Symbol[Identity["Wolfram`LeanLink`LeanImportString"]];
   f[src]];
 
 (* ------------------------------------------------------------ *)
@@ -2034,8 +2072,8 @@ laStateDisplay[goals_] := Which[
 (* LeanLink is used when it is loaded (Needs["Wolfram`LeanLink`"] or LeanLinkImport); this never loads the paclet itself *)
 laUseLeanLinkQ[mode_] := mode =!= "LeanAssist" && MemberQ[$Packages, "Wolfram`LeanLink`"];
 (* symbolic LeanLink state: no stateId, so LeanLink's tactic application refuses it instead of calling the runtime *)
-laLeanLinkState[goals_List] := Symbol["Wolfram`LeanLink`LeanState"][<|
-  "goals" -> (Symbol["Wolfram`LeanLink`LeanGoal"][<|"target" -> #target, "context" -> #context|>] & /@ goals),
+laLeanLinkState[goals_List] := Symbol[Identity["Wolfram`LeanLink`LeanState"]][<|
+  "goals" -> (Symbol[Identity["Wolfram`LeanLink`LeanGoal"]][<|"target" -> #target, "context" -> #context|>] & /@ goals),
   "goalCount" -> Length[goals], "_Symbolic" -> True|>];
 
 Options[LeanProofTrace] = Join[{"ExpandLinearCombination" -> True, "StateDisplay" -> Automatic}, Options[LeanCheck]];

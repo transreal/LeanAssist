@@ -42,7 +42,7 @@ Lean 4 ソース文字列をコンパイルする。`theorem`/`lemma` 宣言ご�
 |---|---|
 | `"Status"` | `"Proved"` (定理あり・エラー無し・sorry 無し) / `"OK"` (定理無し) / `"Sorry"` / `"Failed"` / `"Timeout"` / `"Error"` / `"Rejected"` (`LeanSourceGuard` が拒否、コンパイルしない; 理由は `"Guard"`) |
 | `"Success"` | Status が Proved か OK |
-| `"Theorems"`, `"TheoremStatus"` | 宣言された定理名と、定理ごとの Proved / Sorry / Failed (エラー行の位置で判定) |
+| `"Theorems"`, `"TheoremStatus"` | 宣言された定理名と、定理ごとの Proved / Sorry / Failed (エラー行の位置で判定。行は実際に書き出したファイルで数えるので、ソースが改行で始まってもずれない) |
 | `"Axioms"` | 定理名 → 依存公理のリスト (`sorryAx` が入れば未完成、`<定理名>._native.native_decide.ax_1_1` (Lean v4.30、旧版は `Lean.ofReduceBool`) が入れば `native_decide` 使用) |
 | `"Sorries"` | `sorryAx` に依存する定理 |
 | `"Errors"`, `"Warnings"`, `"Messages"` | `<\|"Line", "Column", "Severity", "Message"\|>` のリスト |
@@ -92,7 +92,7 @@ Lean の識別子 (`Subscript[x, 1]` → `x_1`、`$` → `_`)。
 ### LeanPolynomialCertificate[goal, {h1, ...}, vars, opts] → Association
 `d · goal = Σ c_i h_i` となる多項式 `c_i` と非退化因子 `d` を探す。2 段構え:
 
-1. **Groebner 基底**: `GroebnerBasis` (DegreeReverseLexicographic) で `goal · Π d_j^{e_j}` (`d_j` は `"NonDegenerate"` の多項式、総次数 0, 1, ..., `"MaxExponent"`) のイデアル所属を調べ、見つかればタグ変数 `y_i` を加えた `GroebnerBasis[{h_i - y_i}]` (Lexicographic, 変数 > タグ) で簡約して余り `Σ y_i q_i` から `c_i = q_i(h)` を得る。
+1. **Groebner 基底**: `GroebnerBasis` (DegreeReverseLexicographic) で `goal · Π d_j^{e_j}` (`d_j` は `"NonDegenerate"` の多項式、総次数 0, 1, ..., `"MaxExponent"`) のイデアル所属を調べ、見つかれば係数を取り出す: 仮定で直接割る → タグ変数 `y_i` を加えた `GroebnerBasis[{h_i - y_i}]` (ブロック順序, 変数 > タグ) で簡約して余り `Σ y_i q_i` から `c_i = q_i(h)` → それでも取れなければ (係数が h_i の多項式で書けないとき。例 `x − y = y (x y − 1) − x (y² − 1)`) **未定係数法**: `c_i` を次数 `deg goal − deg h_i + k` (k = 0..4) までの一般の多項式とおき、係数の連立 1 次方程式を有理数で厳密に解く (未知数 3000 まで)。
 2. **三角消去** (1 が失敗したとき、`"Method" -> Automatic`): ある変数 `t` について 1 次の仮定 `h = c t + r` で goal を擬除算する (`c^m G = h Q + R`, `R` は `t` を含まない)。垂線の足・交点・外心のように「構成された点」のパラメータを順に消去し、残りの `R` を 1 でイデアル所属判定する。主係数 `c` の既約因子がそのまま非退化条件 (線分が退化しない、直線が平行でない) になり、指数も正確に出る。シムソン線・パップス・デザルグはこの段で証明書が得られる。最後に指数を下げられるだけ下げる (剪定)。
 
 どちらの段でも最後に `Expand` で恒等式を検算する (`"Verified"`)。
@@ -160,7 +160,7 @@ RandomInstance の図、定理名・結論・Lean の判定・証明書・数値
 数値検査は、構成で決まる変数 (直線上の点のパラメータ、`p == …` / `p ∈ …` で定まる点の座標、補助変数) だけを仮定多様体へ射影し、自由な点は動かさない (全変数を射影すると三角形が潰れた退化解に落ち、結論が弱い意味でしか確かめられないことがある)。収束しないときは従来どおり全変数で射影する。
 
 ### LeanGeometryConjectures[scene, opts] → Dataset
-`FindGeometricConjectures` の各結論を翻訳して証明書を探し、`"Prove" -> True` (既定) なら 1 ファイルにまとめて Lean で確認する。列: `Conjecture`, `Status` (`Proved` / `Failed` / `Sorry` / `NoCertificate` / `Unsupported`), `Caveats`, `Theorem`。
+`FindGeometricConjectures` の各結論を翻訳して証明書を探し、`"Prove" -> True` (既定) なら 1 ファイルにまとめて Lean で確認する。列: `Conjecture`, `Status` (`Proved` / `Failed` / `Sorry` / `NoCertificate` / `Unsupported`; `"Prove" -> False` なら証明書の段階 `Certificate`), `Caveats`, `Theorem`。オプションは `LeanGeometryTheorem` のもの (`"Name"`, `"InstanceCheck"` を除く) と `LeanCheck` のものをそれぞれに振り分ける (2026-10-30 以前は全オプションを `LeanGeometryTheorem` に渡していたので、`"Prove" -> False` や `"Timeout"` を付けると全部 `Unsupported` になっていた)。
 
 ### SignedRatio[a, p, b]
 結論の語彙。直線 ab 上の p について符号付き比 ap/pb (= `t/(1−t)`, p = a + t(b − a))。座標では `((p−a)·(b−a)) / ((b−p)·(b−a))`。メネラウス (積 = −1)、チェバ (積 = 1)、オイラー線 (`SignedRatio[h, g, o] == 2`) に使う。
@@ -214,7 +214,7 @@ LeanGraphReport[CycleGraph[5], {"Isomorphic", Graph[{1 <-> 3, 3 <-> 5, 5 <-> 2, 
 `thm["Verdict"]` (Mathematica の判定)、`thm["Claim"]`、`thm["Falsifying"]` / `thm["Satisfying"]` (命題論理の割り当て)、`thm["Instance"]` (証拠・反例)。
 
 ### LeanLogicReport[expr, opts]
-命題論理は真理値表 (6 変数まで)、量化式は 1 変数で `Plot` (証拠・反例の点つき)、2 変数で `RegionPlot` を描き、式・判定・Claim・Lean のソース・結果を `Grid` で返す。
+命題論理は真理値表 (6 変数まで)、量化式は 1 変数で `Plot` (両辺のグラフ、証拠・反例の点つき)、2 変数で `RegionPlot` (成り立つ領域 = 緑、反例の領域 = 赤。`ForAll[x, cond, body]` は cond の中だけ) を描き、式・判定・Claim・Lean のソース・結果を `Grid` で返す。(2026-10-30 以前は量化式の図が `$Failed` だった。)
 
 ```mathematica
 LeanLogicReport[Equivalent[Not[p && q], Not[p] || Not[q]]]
