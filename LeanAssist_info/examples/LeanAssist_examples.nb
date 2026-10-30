@@ -64,11 +64,34 @@ CE/EA \[CenterDot] AF/FB = \[Minus]1\:3001\:3059\:306a\:308f\:3061 t u v + \
   Cell["(\:70b9\:306e\:540d\:524d a, b, c, d, e, f, g, h, o, p, q, r, s \
 \:306f\:5f8c\:306e GeometricScene \
 \:3067\:4f7f\:3046\:306e\:3067\:3001\:4ed6\:306e\:5909\:6570\:306b\:306f\
-\:4f7f\:308f\:306a\:3044\:3002)", "Text"], Cell["hcol = ((1 + t (c1 - 1)) - \
-v) ((1 - u) c2) - (t c2) ((1 - u) c1 - v);\ngoal = t u v + (1 - t) (1 - u) (1 \
-- v);\ncert = LeanPolynomialCertificate[goal, {hcol}, {c1, c2, t, u, v}, \
-\"NonDegenerate\" -> {c2}]", "Input"], Cell["Factor \[Rule] c2, Coefficients \
-\[Rule] {1}: c2 goal = hcol \:3068\:3044\:3046\:6052\:7b49\:5f0f (Groebner \
+\:4f7f\:308f\:306a\:3044\:3002)", "Text"], Cell["\:8a3c\:660e\:66f8\:3068\
+\:306f: \:4eee\:5b9a h\:2081 = 0, \[Ellipsis], h\:2099 = 0 \
+\:304b\:3089\:7d50\:8ad6 g = 0 \
+\:3092\:793a\:3059\:306b\:306f\:3001\:5909\:6570\:306b\:3069\:3093\:306a\
+\:5024\:3092\:5165\:308c\:3066\:3082\:6210\:308a\:7acb\:3064\:6052\:7b49\
+\:5f0f d\[CenterDot]g = c\:2081\[CenterDot]h\:2081 + \[Ellipsis] + \
+c\:2099\[CenterDot]h\:2099 \:3092 1 \
+\:3064\:898b\:305b\:308c\:3070\:3088\:3044 \
+(\:4eee\:5b9a\:3092\:4ee3\:5165\:3059\:308b\:3068\:53f3\:8fba\:306f 0 \
+\:306a\:306e\:3067 d\[CenterDot]g = 0\:3001d \[NotEqual] 0 \:306a\:3089 g = \
+0)\:3002\:4fc2\:6570 c\:1d62 \
+\:3092\:898b\:3064\:3051\:308b\:306e\:306f\:96e3\:3057\:3044 (Groebner \
+\:57fa\:5e95\:306b\:3088\:308b\:30a4\:30c7\:30a2\:30eb\:6240\:5c5e\:5224\
+\:5b9a\:3001\:3060\:3081\:306a\:3089\:69cb\:6210\:30d1\:30e9\:30e1\:30fc\
+\:30bf\:306e\:4e09\:89d2\:6d88\:53bb) \
+\:304c\:3001\:78ba\:304b\:3081\:308b\:306e\:306f\:4e21\:8fba\:3092\:5c55\
+\:958b\:3057\:3066\:6bd4\:3079\:308b\:3060\:3051\:3002Mathematica \
+\:304c\:63a2\:3057\:3001Lean \:306e linear_combination + ring1 \
+\:304c\:78ba\:304b\:3081\:308b\:3002d \:306f\:975e\:9000\:5316\:6761\:4ef6 \
+(\:4e09\:89d2\:5f62\:304c\:6f70\:308c\:3066\:3044\:306a\:3044\:3001\:306a\
+\:3069) \:3067\:3001Lean \:306e\:5b9a\:7406\:306b hnd : d \[NotEqual] 0 \
+\:3068\:3057\:3066\:5165\:308b\:3002\:8a73\:3057\:304f\:306f \
+docs/user_manual.md \:306e 2 \:7bc0\:3002", "Text"], 
+  Cell["hcol = ((1 + t (c1 - 1)) - v) ((1 - u) c2) - (t c2) ((1 - u) c1 - \
+v);\ngoal = t u v + (1 - t) (1 - u) (1 - v);\ncert = \
+LeanPolynomialCertificate[goal, {hcol}, {c1, c2, t, u, v}, \"NonDegenerate\" \
+-> {c2}]", "Input"], Cell["Factor \[Rule] c2, Coefficients \[Rule] {1}: c2 \
+goal = hcol \:3068\:3044\:3046\:6052\:7b49\:5f0f (Groebner \
 \:57fa\:5e95\:306b\:30bf\:30b0\:5909\:6570\:3092\:52a0\:3048\:3066\:4fc2\
 \:6570\:3092\:53d6\:308a\:51fa\:3059)\:3002\:4e09\:89d2\:5f62\:304c\:9000\
 \:5316\:3057\:306a\:3044 (c2 \[NotEqual] 0) \
@@ -360,6 +383,70 @@ GoalGraph, Tactics)\:3002linear_combination \:306f (norm := skip) + ring1 \
 \:304c\:30b4\:30fc\:30eb\:3068\:3057\:3066\:898b\:3048\:308b\:3002", "Text"], 
   Cell["npc2 = LeanGeometryTheorem[npc, GeometricAssertion[{ma, mb, mc, mah}, \
 \"Concyclic\"]];\nLeanProofView[npc2]", "Input"], 
+  Cell["\:5404\:30bf\:30d6\:306e\:898b\:3069\:3053\:308d \
+(\:8a73\:3057\:304f\:306f docs/user_manual.md \:306e 5 \:7bc0):", "Text"], 
+  Cell["Steps: \
+\:5de6\:304c\:56f3\:3001\:53f3\:304c\:8aac\:660e\:3067\:3001\:30b9\:30e9\
+\:30a4\:30c0\:30fc\:3067 1 \
+\:624b\:305a\:3064\:9032\:3080\:3002\:4e5d\:70b9\:5186\:306f 11 \:624b \
+(\:5ea7\:6a19 1\:30fb\:69cb\:6210\:70b9 5\:30fb\:4eee\:8aac \
+3\:30fb\:7d50\:8ad6 1\:30fb\:8a3c\:660e\:66f8 1)\:3002\:6a59 = \
+\:5ea7\:6a19\:306b\:5909\:6570\:3092\:542b\:3080\:70b9\:3068\:4eee\:8aac\
+\:306e\:56f3\:5f62\:3001\:7d2b = \:69cb\:6210\:70b9 \
+(\:4e2d\:70b9\:3084\:76f4\:7dda\:4e0a\:306e\:70b9\:306f\:5f0f\:3067\:4ee3\
+\:5165\:3059\:308b\:306e\:3067\:65b9\:7a0b\:5f0f\:306f\:8981\:3089\:306a\
+\:3044)\:3001\:7dd1 = \:7d50\:8ad6\:3068\:8a3c\:660e\:66f8\:3002", "Item"], 
+  Cell["ProofGraph: \:7dd1 = \:5834\:9762\:306e\:4eee\:5b9a\:3001\:9ec4\:7dd1 \
+= \:591a\:9805\:5f0f\:306e\:4eee\:8aac\:3001\:7070\:8272 = \:4fc2\:6570 0 \
+\:3067\:4f7f\:308f\:308c\:306a\:3044\:4eee\:8aac\:3001\:9752 = ring \
+\:6052\:7b49\:5f0f\:3001\:6a59 = g = 0 \
+\:3068\:5e7e\:4f55\:306e\:7d50\:8ad6\:3002\:7834\:7dda\:306f\:300c\:8a33\
+\:3059\:30fb\:3064\:306a\:3050\:300d\:3001\:5b9f\:7dda\:306f\:300c\:6750\
+\:6599\:3068\:3057\:3066\:4f7f\:3046\:300d(\:30e9\:30d9\:30eb \
+\[Times]c\:1d62)\:3002\:4e0b\:306e\:8868\:306f\:4eee\:8aac\:30fb\:51fa\:3069\
+\:3053\:308d\:30fb\:4fc2\:6570\:3002", "Item"], 
+  Cell["Identity: \:8a3c\:660e\:66f8\:305d\:306e\:3082\:306e\:3002goal \:306f \
+g \:306e\:56e0\:6570\:5206\:89e3\:5f62 (Lean \
+\:306e\:5b9a\:7406\:6587\:3067\:306f\:5c55\:958b\:5f62)\:3001identity \:306f \
+d\[CenterDot]g = \[CapitalSigma] c\:1d62\[CenterDot]h\:1d62 (\:4fc2\:6570 0 \
+\:306e\:4eee\:8aac\:306f\:7701\:304f)\:3001check \:306e Expand[d g \[Minus] \
+\[CapitalSigma] c\:1d62 h\:1d62] \:304c\:7dd1\:306e 0 \
+\:306a\:3089\:6052\:7b49\:5f0f\:3002\:4e09\:89d2\:6d88\:53bb\:306a\:3089\
+\:64ec\:9664\:7b97\:306e\:8868\:3082\:51fa\:308b\:3002", "Item"], 
+  Cell["Cancellation: \:884c = d\[CenterDot]g \:3068 \
+\[Minus]c\:1d62\[CenterDot]h\:1d62\:3001\:5217 = \:5358\:9805\:5f0f \
+(\:4e5d\:70b9\:5186\:306f 13 \:500b)\:3001\:30bb\:30eb\:306f\:4fc2\:6570 \
+(\:9752 = \:6b63\:3001\:8d64 = \:8ca0)\:3002\[CapitalSigma] \
+\:884c\:304c\:3059\:3079\:3066 0 \:306b\:306a\:308b\:3053\:3068\:304c Lean \
+\:306e ring1 \:306e\:78ba\:304b\:3081\:308b\:4e2d\:8eab\:3002", "Item"], 
+  Cell["Deform: \
+\:6a59\:306e\:8f2a\:306e\:70b9\:3092\:30c9\:30e9\:30c3\:30b0\:3059\:308b\
+\:3068\:4eee\:8aac h\:1d62 \:3068\:7d50\:8ad6 g \
+\:306e\:5024\:304c\:5909\:308f\:308b\:304c\:3001d\[CenterDot]g \:3068 \
+\[CapitalSigma] c\:1d62\[CenterDot]h\:1d62 \
+\:306f\:5e38\:306b\:4e00\:81f4\:3059\:308b (\:6052\:7b49\:5f0f)\:3002project \
+onto the hypotheses \
+\:3067\:69cb\:6210\:3067\:6c7a\:307e\:308b\:70b9\:3092\:4eee\:8aac\:306b\
+\:623b\:3059\:3068 g = 0\:3002", "Item"], Cell["Goals: Lean \
+\:306e\:5404\:624b\:306e\:524d (before) \:3068\:5f8c (after) \
+\:306e\:30b4\:30fc\:30eb\:3002linear_combination \:306f (norm := skip) \:3068 \
+ring1 \:306e 2 \
+\:624b\:306b\:5206\:3051\:3066\:898b\:305b\:308b\:306e\:3067\:3001Lean \
+\:304c\:78ba\:304b\:3081\:308b\:6052\:7b49\:5f0f\:304c\:30b4\:30fc\:30eb\
+\:3068\:3057\:3066\:898b\:3048\:308b\:3002after \:306e case a.a \:306f \
+linear_combination \
+\:304c\:5185\:90e8\:3067\:4f7f\:3046\:88dc\:984c\:306e\:30b4\:30fc\:30eb\
+\:540d\:3002", "Item"], Cell["GoalGraph: \
+\:30b4\:30fc\:30eb\:306e\:6728\:3002\:6fc3\:3044\:6a59 = \
+\:6700\:521d\:306e\:30b4\:30fc\:30eb\:3001\:8584\:3044\:6a59 = \
+\:9014\:4e2d\:306e\:30b4\:30fc\:30eb\:3001\:7dd1 \[Checkmark] = \
+\:9589\:3058\:305f\:30b4\:30fc\:30eb\:3001\:8d64 = \
+\:9589\:3058\:306a\:304b\:3063\:305f\:30b4\:30fc\:30eb\:3002\:9802\:70b9\
+\:306b\:30de\:30a6\:30b9\:3092\:8f09\:305b\:308b\:3068\:30b4\:30fc\:30eb\
+\:5168\:4f53\:3002", "Item"], Cell["Tactics: \:624b\:9806\:306e\:8868 \
+(Step\:30fbTheorem\:30fbTactic\:30fbEffect\:30fb\:524d\:5f8c\:306e\:30b4\
+\:30fc\:30eb\:6570)\:3002Effect \:306f \[RightArrow] n goals / closes the \
+goal / no change / error / not reached\:3002", "Item"], 
   Cell["Lean \
 \:3092\:547c\:3070\:306a\:3044\:30bf\:30d6\:3060\:3051\:3092\:898b\:308b \
 (\"Trace\" -> False): \:5782\:5fc3\:306e 2 \:6761\:4ef6 h2, h3 \
@@ -367,17 +454,122 @@ GoalGraph, Tactics)\:3002linear_combination \:306f (norm := skip) + ring1 \
 \:6761\:4ef6 h1 \:306f\:4f7f\:308f\:308c\:306a\:3044\:3002", "Text"], 
   Cell["LeanProofView[npc2, \"ProofGraph\", \"Trace\" -> False]", "Input"], 
   Cell["LeanProofView[npc2, \"Cancellation\", \"Trace\" -> False]", "Input"], 
+  Cell["\:8a3c\:660e\:66f8\:305d\:306e\:3082\:306e: d = 1\:3001c\:2081 = 0 \
+(\:5782\:7dda\:306e\:8db3\:306e\:6761\:4ef6 h1 \
+\:306f\:8981\:3089\:306a\:3044)\:3001g = (\[Minus]xb yc \[Minus] xc yh + xh \
+yc)\[CenterDot]h2 + (2 xb yc \[Minus] xb yh + xc yh \[Minus] xh \
+yc)\[CenterDot]h3\:3002", "Text"], 
+  Cell["LeanProofView[npc2, \"Identity\", \"Trace\" -> False]", "Input"], 
+  Cell["\:70b9\:3092\:52d5\:304b\:3057\:3066\:78ba\:304b\:3081\:308b: c \
+\:3092\:30c9\:30e9\:30c3\:30b0\:3059\:308b\:3068 h2, h3 \:3068 g \:304c 0 \
+\:3067\:306a\:304f\:306a\:308a\:5186\:304c\:6a59\:306b\:306a\:308b\:304c\
+\:3001\:53f3\:306e d\[CenterDot]g \:3068 \[CapitalSigma] \
+c\:1d62\[CenterDot]h\:1d62 \
+\:306f\:5e38\:306b\:4e00\:81f4\:3059\:308b\:3002project onto the hypotheses \
+\:3092\:62bc\:3059\:3068 h \:304c\:5782\:5fc3\:306b\:3001fa \
+\:304c\:5782\:7dda\:306e\:8db3\:306b\:623b\:308a g = 0 (holds)\:3002fa \
+\:3060\:3051\:3092\:52d5\:304b\:3059\:3068 h1 \
+\:3060\:3051\:304c\:5909\:308f\:308a g \:306f holds \:306e\:307e\:307e \
+(ProofGraph \:3067 h1 \:304c\:7070\:8272\:306e\:7406\:7531)\:3002b \:306f x \
+\:8ef8\:306e\:4e0a\:3060\:3051\:3001a \
+\:306f\:539f\:70b9\:306b\:56fa\:5b9a\:3002", "Text"], 
+  Cell["LeanProofView[npc2, \"Deform\", \"Trace\" -> False]", "Input"], 
   Cell["Lean \:306e\:30b4\:30fc\:30eb\:306e\:5217: 1 \:624b\:76ee \
 linear_combination (norm := skip) \[Ellipsis] \
 \:306e\:5f8c\:306e\:30b4\:30fc\:30eb\:304c\:6052\:7b49\:5f0f\:30012 \
 \:624b\:76ee ring1 \:304c\:305d\:308c\:3092\:9589\:3058\:308b\:3002", 
    "Text"], Cell["tr = LeanProofTrace[npc2];\ntr[\"ProofDataset\"]", 
    "Input"], Cell["tr[\"GoalGraph\"]", "Input"], 
+  Cell["1 \:624b\:305a\:3064\:306e\:30b4\:30fc\:30eb (Goals \
+\:30bf\:30d6\:3068\:540c\:3058): before \:306f\:6587\:8108 (xb \[Ellipsis] \
+tfa : \:211d \:3068 h1 h2 h3) \:3068 \[RightTee] \
+\:306e\:5f8c\:308d\:306e\:76ee\:6a19 (g \
+\:3092\:5c55\:958b\:3057\:305f\:5f62)\:3001after \:306f Lean \
+\:304c\:78ba\:304b\:3081\:308b\:6052\:7b49\:5f0f g + (c\:2082\[CenterDot]0 + \
+c\:2083\[CenterDot]0) \[Minus] (0 + (c\:2082\[CenterDot]h\:2082 + \
+c\:2083\[CenterDot]h\:2083)) = 0\:30022 \:624b\:76ee\:306e ring1 \:3067 no \
+goals \:306b\:306a\:308b\:3002", "Text"], Cell["tr[\"Stepper\"]", "Input"], 
   Cell["\:5831\:544a\:306b\:4ed8\:3051\:308b\:5834\:5408\:306f \"ProofView\" \
 -> True (LeanGraphReport / LeanLogicReport \:3067\:3082 Lean \
 \:306e\:30b4\:30fc\:30eb\:306e\:30bf\:30d6\:304c\:4ed8\:304f)\:3002", 
    "Text"], Cell["LeanGeometryReport[npc, GeometricAssertion[{ma, mb, mc, \
 mah}, \"Concyclic\"], \"ProofView\" -> True]", "Input"], 
+  Cell["4e. \:9806\:5e8f\:6761\:4ef6\:3067\:679d\:3092\:9078\:3076 \
+(\:7dda\:5206\:4e0a\:30fb\:534a\:76f4\:7dda\:4e0a\:30fb\:540c\:3058\:5074\
+\:30fb\:5411\:304d)", "Subsection"], Cell["\:7b49\:5f0f\:3060\:3051\:3067\
+\:306f\:56f3\:306e\:5225\:306e\:679d\:3067\:3082\:4eee\:5b9a\:304c\:6210\
+\:308a\:7acb\:3061\:3001\:305d\:3053\:3067\:7d50\:8ad6\:304c\:507d\:306b\
+\:306a\:308b\:5b9a\:7406\:306f\:8a3c\:660e\:66f8\:304c\:7121\:3044\:3002\
+\:5834\:9762\:306e\:9806\:5e8f\:6761\:4ef6\:3092\:7b26\:53f7\:6761\:4ef6\
+\:306b\:8a33\:3059: \:7dda\:5206 Line[{a, b}] \:4e0a\:306a\:3089 0 \
+\[LessEqual] t \[LessEqual] 1\:3001\:534a\:76f4\:7dda HalfLine \
+\:4e0a\:306a\:3089 t \[GreaterEqual] 0\:3001{\"SameSide\", line} \:306a\:3089 \
+2 \:70b9\:306e\:7b26\:53f7\:4ed8\:304d\:9762\:7a4d\:306e\:7a4d > 0 \
+({\"OppositeSides\", line} \:306a\:3089 < 0)\:3001\"Counterclockwise\" \
+\:306a\:3089\:9762\:7a4d > 0\:3001p \[Element] Triangle[...] \
+\:306a\:3089\:5404\:8fba\:306e\:5185\:5074\:3002\:975e\:9000\:5316\:56e0\
+\:5b50 d \[NotEqual] 0 \:3092 d\[CenterDot]r = c + \[CapitalSigma] \[Lambda] \
+q + \[CapitalSigma] \[Mu] m\262 > 0 (r \
+\:306f\:591a\:9805\:5f0f\:3001\[Lambda], \[Mu] \[GreaterEqual] 0\:3001q \
+\:306f\:9806\:5e8f\:6761\:4ef6\:3068\:305d\:306e\:7a4d\:3001m \
+\:306f\:5358\:9805\:5f0f; \
+\:53b3\:5bc6\:306a\:7dda\:5f62\:8a08\:753b\:3067\:63a2\:3059) \:304b\:3089 \
+linear_combination \
+\:3067\:8a3c\:660e\:3057\:3001\:4f7f\:3063\:305f\:6761\:4ef6\:3060\:3051\
+\:304c\:4eee\:5b9a hord \:306b\:5165\:308b (docs/user_manual.md \:306e 4 \
+\:7bc0)\:3002", "Text"], Cell["\:7dda\:5206\:4e0a\:306e p \:3067 |ap| = |ab| \
+\:306a\:3089 p = b \
+(\:76f4\:7dda\:4e0a\:306a\:3089\:53cd\:5bfe\:5074\:306e\:70b9\:3082\:3042\
+\:308b)\:3002d = tp + 1 \[NotEqual] 0 \:3092 0 \[LessEqual] tp \
+\:304b\:3089\:8a3c\:660e\:3059\:308b\:3002\:9806\:5e8f\:6761\:4ef6\:3092\
+\:4f7f\:308f\:306a\:3044\:3068\:8a3c\:660e\:66f8\:304c\:7121\:3044:", 
+   "Text"], Cell["seg = GeometricScene[{a, b, c, p}, {Triangle[{a, b, c}], p \
+\[Element] Line[{a, b}],\n    EuclideanDistance[a, p] == EuclideanDistance[a, \
+b]}];\nLeanGeometryReport[seg, p == b, \"Name\" -> \"segment_branch\"]", 
+   "Input"], Cell["LeanGeometryTheorem[seg, p == b, \"OrderConditions\" -> \
+False, \"InstanceCheck\" -> False][\"CertificateStatus\"]", "Input"], 
+  Cell["\:76f4\:7dda ab \:306e\:540c\:3058\:5074\:306e c, d \:3067 |ac| = \
+|ad|, |bc| = |bd| \:306a\:3089 c = d \
+(\:53cd\:5bfe\:5074\:306a\:3089\:93e1\:50cf\:3067\:507d)\:3002\:540c\:3058\
+\:5074\:306e\:6761\:4ef6 0 < xb\262\[CenterDot]yc\[CenterDot]yd \:304b\:3089 \
+xb \[NotEqual] 0 \:3068 yc + yd \[NotEqual] 0 \
+\:3092\:8a3c\:660e\:3059\:308b\:306e\:3067\:3001\:975e\:9000\:5316\:306e\
+\:4eee\:5b9a\:306f\:6b8b\:3089\:306a\:3044 (\:4eee\:5b9a\:306f h1, h2 \:3068 \
+hord1 \:3060\:3051):", "Text"], Cell["mir = GeometricScene[{a, b, c, d}, \
+{GeometricAssertion[{c, d}, {\"SameSide\", InfiniteLine[{a, b}]}],\n    \
+EuclideanDistance[a, c] == EuclideanDistance[a, d], EuclideanDistance[b, c] \
+== EuclideanDistance[b, d]}];\nthmMir = LeanGeometryTheorem[mir, c == d, \
+\"Name\" -> \"same_side_mirror\"];\n{thmMir[\"Hypotheses\"], \
+LeanProve[thmMir][\"Status\"]}", "Input"], Cell["thmMir[\"Proof\"]", 
+   "Input"], 
+  Cell["LeanProofView[thmMir, \"ProofGraph\", \"Trace\" -> False]", "Input"], 
+  Cell["ProofGraph \:3067\:306f \:5834\:9762\:306e SameSide \[RightArrow] \
+hord1 \[RightArrow] hnd1, hnd2 (sign \:306e\:8fba) \[RightArrow] g = 0 \
+\:3068\:3001\:9806\:5e8f\:6761\:4ef6\:304b\:3089\:975e\:9000\:5316\:3092\
+\:8a3c\:660e\:3057\:305f\:6d41\:308c\:304c\:898b\:3048\:308b \
+(\:8a3c\:660e\:3057\:305f hnd \:306f\:6a59)\:3002Identity \
+\:30bf\:30d6\:306e\:4e0b\:306b\:306f d\[CenterDot]r = c + \[CapitalSigma] \
+\[Lambda] q + \[CapitalSigma] \[Mu] m\262 > 0 \
+\:306e\:5f0f\:304c\:51fa\:308b\:3002", "Text"], 
+  Cell["\:5411\:304d: \"Counterclockwise\" \
+\:304c\:3042\:308b\:3068\:4e09\:89d2\:5f62\:306e\:975e\:9000\:5316 \
+xb\[CenterDot]yc \[NotEqual] 0 \:3082 0 < xb\[CenterDot]yc \
+\:304b\:3089\:8a3c\:660e\:3055\:308c\:3001hnd \
+\:306e\:4eee\:5b9a\:304c\:6b8b\:3089\:306a\:3044\:3002", "Text"], 
+  Cell["ccw = GeometricScene[{a, b, c, p}, {Triangle[{a, b, c}], \
+GeometricAssertion[{a, b, c}, \"Counterclockwise\"],\n    p \[Element] \
+Line[{a, b}], EuclideanDistance[a, p] == EuclideanDistance[a, \
+b]}];\nLeanGeometryTheorem[ccw, p == b, \"Name\" -> \
+\"segment_ccw\"][\"Hypotheses\"]", "Input"], Cell["\:9806\:5e8f\:305d\:306e\
+\:3082\:306e\:3092\:7d50\:8ad6\:306b\:3059\:308b\:5b9a\:7406 \
+(\:540c\:3058\:5074\:30fb\:5185\:90e8\:30fb\:5411\:304d) \
+\:306f\:4e0d\:7b49\:5f0f\:306e\:8a3c\:660e\:306a\:306e\:3067\:672a\:5bfe\
+\:5fdc \
+(Unsupported)\:3001\:7dda\:5206\:4e0a\:30fb\:534a\:76f4\:7dda\:4e0a\:306e\
+\:7d50\:8ad6\:306f\:5171\:7dda\:3060\:3051\:3092\:8a3c\:660e\:3059\:308b \
+(Caveats)\:3002\:4e0d\:7b49\:5f0f\:306e\:7d50\:8ad6\:306b\:306f\:4e8c\:4e57\
+\:548c\:306e\:8a3c\:660e\:66f8\:304c\:8981\:308a\:3001\:3053\:3053\:3067\
+\:306f\:6271\:308f\:306a\:3044\:3002", "Text"], 
   Cell["5. \:5fdc\:7528 1: BlockingNimCA \:306e\:4fdd\:5b58\:5247\:3092 Lean \
 \:3067", "Subsection"], Cell["BNMassConservedQ \
 \:306f\:5c40\:6240\:53ce\:652f\:3092 Expand \:3067 0 \

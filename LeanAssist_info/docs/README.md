@@ -77,7 +77,17 @@ LeanProve[thm]
 LeanGeometryReport[men, SignedRatio[b, d, c] SignedRatio[c, e, a] SignedRatio[a, f, b] == -1]
 ```
 
-他の例 (チェバ、ヴァリニョン、タレス、オイラー線、BlockingNimCA の保存則、タートル証明書) は `LeanAssist_info/examples/LeanAssist_examples.nb` と `docs/example.md` にあります。
+他の例 (チェバ、ヴァリニョン、タレス、オイラー線、BlockingNimCA の保存則、タートル証明書) は `LeanAssist_info/examples/LeanAssist_examples.nb` と `docs/example.md` にあります。証明書 d·g = Σ cᵢ·hᵢ の考え方、順序条件、証明の過程のタブの読み方は `docs/user_manual.md` で説明しています。
+
+### 順序条件 (線分上・半直線上・同じ側・向き・内部)
+
+等式だけでは図の別の枝でも仮定が成り立ち、そこで結論が偽になる定理があります (線分上の p で |ap| = |ab| ⇒ p = b は、直線上なら反対側の点もある)。`p ∈ Line[{a, b}]` (線分) の 0 ≤ t ≤ 1、`{"SameSide", line}` の符号付き面積の積 > 0、`"Counterclockwise"` の面積 > 0 などを符号条件に訳し、非退化因子 d ≠ 0 を `d·r = c + Σ λ q + Σ μ m² > 0` (厳密な線形計画で探す) から `linear_combination` で証明します。使った条件だけが仮定 `hord_k : 0 ≤ p` に入ります。
+
+```mathematica
+mir = GeometricScene[{a, b, c, d}, {GeometricAssertion[{c, d}, {"SameSide", InfiniteLine[{a, b}]}],
+   EuclideanDistance[a, c] == EuclideanDistance[a, d], EuclideanDistance[b, c] == EuclideanDistance[b, d]}];
+LeanGeometryReport[mir, c == d]      (* 同じ側なら c = d (反対側なら鏡像): Proved、非退化の仮定なし *)
+```
 
 ### 証明の過程を見る
 
@@ -89,7 +99,7 @@ tr["GoalGraph"]
 ```
 
 * **Mathematica 側** (Lean 不要): 座標の置き方 → 構成点 → 仮説 hᵢ → 非退化条件 → 結論 g → 証明書、を図の上で 1 手ずつ。証明書 d·g = Σ cᵢ·hᵢ の導出グラフは `ProofObject["ProofGraph"]` と同じ配色で、使われない仮説は灰色になる。単項式ごとの係数表では各列の和が 0 になり、これが Lean の `ring1` の確かめることそのもの。点をドラッグすると仮説と結論の残差が恒等式どおりに連動する。
-* **Lean 側**: 各 tactic の直前に `trace_state` を差し込んでコンパイルし、ゴール木と 1 手ずつの状態を見せる。`linear_combination` は `(norm := skip)` + `ring1` に分けるので、Lean が確かめる多項式恒等式そのものがゴールとして見える。状態は LeanLink がロード済みなら LeanLink の `LeanState` / `LeanGoal` として返す。詳細は `docs/api_proofview.md`。
+* **Lean 側**: 各 tactic の直前に `trace_state` を差し込んでコンパイルし、ゴール木と 1 手ずつの状態を見せる。`linear_combination` は `(norm := skip)` + `ring1` に分けるので、Lean が確かめる多項式恒等式そのものがゴールとして見える。状態は LeanLink がロード済みなら LeanLink の `LeanState` / `LeanGoal` として返す。API は `docs/api_proofview.md`、各タブの読み方 (色・辺・ドラッグできる点・試すと分かること) は `docs/user_manual.md` の 5 節。
 
 ### グラフ・論理式・ClaudeEval
 
@@ -100,7 +110,7 @@ tr["GoalGraph"]
 
 ### 制約
 
-* 多項式の証明書は「仮定のイデアル (+ 非退化因子)」の範囲で成り立つ結論にだけ見つかります。順序 (距離の和の等式、角の向き、凸性) を要する主張は `Caveats` に記録し、証明書が無ければ `sorry` 付きの定理を返します。
+* 多項式の証明書は「仮定のイデアル (+ 非退化因子)」の範囲で成り立つ結論にだけ見つかります。仮定の中の順序条件 (線分上・半直線上・同じ側・向き・内部) は非退化因子 d ≠ 0 の証明に使いますが、順序や不等式そのものを結論にする主張 (同じ側・内部・距離の和・凸性) は扱わず、`Caveats` に記録するか未対応とします。証明書が無ければ `sorry` 付きの定理を返します。
 * 角の等式は cos² の条件 (角またはその補角)、面積は符号付き面積として翻訳します。
 * Mathlib のコンパイルは 1 回 10 秒程度 (olean の読み込み)。複数の定理は `LeanProve[{thm1, thm2}]` で 1 ファイルにまとめると速い。
 * `native_decide` を使った定理はコンパイル済みコードを信頼します。Lean v4.30 では公理 `<定理名>._native.native_decide.ax_1_1` として結果の `"Axioms"` に出ます。

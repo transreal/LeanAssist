@@ -1,5 +1,7 @@
 # LeanAssist 使用例
 
+証明書の考え方、順序条件、証明の過程のタブの読み方は `user_manual.md`、関数とオプションの一覧は `api.md` にあります。
+
 ```mathematica
 Block[{$CharacterEncoding = "UTF-8"},
   Get[FileNameJoin[{$packageDirectory, "LeanAssist.wl"}]]];
@@ -192,17 +194,26 @@ d·r = c + Σ λ q + Σ μ m² > 0 (q は順序条件とその積、m は単項�
 LeanGeometryReport[npc, GeometricAssertion[{ma, mb, mc, mah}, "Concyclic"], "ProofView" -> True]
 
 thm = LeanGeometryTheorem[npc, GeometricAssertion[{ma, mb, mc, mah}, "Concyclic"]];
-LeanProofView[thm, "Steps", "Trace" -> False]         (* 座標 → 構成点 → h1..h3 → 結論 → 証明書 を図の上で 1 手ずつ *)
-LeanProofView[thm, "ProofGraph", "Trace" -> False]    (* 垂心の 2 条件 h2, h3 だけが使われ、垂線の足の条件 h1 は灰色 *)
-LeanProofView[thm, "Cancellation", "Trace" -> False]  (* d·g と −cᵢ·hᵢ の 13 個の単項式: 各列の和が 0 *)
-LeanProofView[thm, "Deform"]                          (* h を垂心から外すと h2, h3 と g が連動、project で戻すと g = 0 *)
+LeanProofView[thm, "Steps", "Trace" -> False]         (* 座標 → 構成点 5 → h1..h3 → 結論 → 証明書 の 11 手を図の上で 1 手ずつ
+                                                          (橙 = 変数座標の点・仮説、紫 = 構成点・非退化、緑 = 結論) *)
+LeanProofView[thm, "ProofGraph", "Trace" -> False]    (* 垂心の 2 条件 h2, h3 だけが使われ (×c2, ×c3)、垂線の足の条件 h1 は灰色;
+                                                          破線 = 訳す・つなぐ、実線 = 材料として使う *)
+LeanProofView[thm, "Identity", "Trace" -> False]      (* d = 1: g = (−xb yc − xc yh + xh yc)·h2 + (2xb yc − xb yh + xc yh − xh yc)·h3、
+                                                          Expand[d g − Σ cᵢ hᵢ] = 0 *)
+LeanProofView[thm, "Cancellation", "Trace" -> False]  (* d·g と −cᵢ·hᵢ の 13 個の単項式: 各列の和が 0 (= ring1 の確かめること) *)
+LeanProofView[thm, "Deform"]                          (* 橙の輪の点 (c, b, h, fa) をドラッグ: c を動かすと h2, h3 と g が 0 でなくなるが
+                                                          d·g = Σ cᵢ·hᵢ は常に一致、project で h と fa を戻すと g = 0、
+                                                          fa だけ動かすと h1 だけ変わり g は holds のまま *)
 
 tr = LeanProofTrace[thm];        (* trace_state を差し込んで lean --json *)
 tr["ProofDataset"]               (* 1: linear_combination (norm := skip) …  → 1 goal (Lean の確かめる恒等式)
                                     2: ring1                                  closes the goal *)
-tr["GoalGraph"]
+tr["Stepper"]                    (* = Goals タブ: 各手の前後のゴール (文脈 h1..h3 と ⊢ の後ろの目標) *)
+tr["GoalGraph"]                  (* 濃い橙 = 最初のゴール → 薄い橙 → 緑 ✓ (閉じた)。閉じないゴールは赤 *)
 LeanProofView[thmSim, "Identity", "Trace" -> False]   (* シムソン: 三角消去の 3 段 (tf, te, td を消去) と主係数 = 非退化条件 *)
 ```
+
+各タブの読み方の詳細は `user_manual.md` の 5 節。
 
 ## 4a. グラフ: Graph で表現し、証明書を Lean の decide で検査
 
