@@ -1,4 +1,5 @@
 (* ::Package:: *)
+
 (* ============================================================ *)
 (*  LeanAssist.wl                                                *)
 (*  Lean 4 assisted proofs from the Wolfram Language.            *)
@@ -289,7 +290,7 @@ laParseJSONOutput[out_String] := Module[{msgs = {}, axioms = <||>, rest = {}, j,
 
 (* Mathematica's \[DoubleStruckCapitalN] etc. are private-use characters (U+F7A4 + k), not the Unicode letters
    Lean reads (an LLM writes n -> "\[DoubleStruckCapitalN]"): map C, N, Q, R, Z to the Unicode double-struck letters *)
-$laPrivateDoubleStruck = {"\:f7a6" -> "\:2102", "\:f7b1" -> "\:2115", "\:f7b4" -> "\:211a", "\:f7b5" -> "\:211d", "\:f7bd" -> "\:2124"};
+$laPrivateDoubleStruck = {"\[DoubleStruckCapitalC]" -> "\:2102", "\[DoubleStruckCapitalN]" -> "\:2115", "\[DoubleStruckCapitalQ]" -> "\:211a", "\[DoubleStruckCapitalR]" -> "\:211d", "\[DoubleStruckCapitalZ]" -> "\:2124"};
 laNormalizeChars[s_String] := StringReplace[s, $laPrivateDoubleStruck];
 
 LeanCheck[src0_String, OptionsPattern[]] := Module[
@@ -474,9 +475,9 @@ laForm[If[c_, a_, b_], p_] := laParen["if " <> laForm[c, 0] <> " then " <> laFor
 laForm[HoldPattern[Piecewise[{{a_, c_}}, b_]], p_] := laForm[If[c, a, b], p];
 laForm[HoldPattern[Piecewise[{{a_, c_}, rest__}, b_]], p_] := laForm[If[c, a, Piecewise[{rest}, b]], p];
 laForm[HoldPattern[Piecewise[{{a_, c_}}]], p_] := laForm[If[c, a, 0], p];
-laForm[UnitStep[x_], p_] := laParen["if 0 \:2264 " <> laForm[x, 0] <> " then 1 else 0", p > 0];
-laForm[Floor[x_], _] := "\:230a" <> laForm[x, 0] <> "\:230b";
-laForm[Ceiling[x_], _] := "\:2308" <> laForm[x, 0] <> "\:2309";
+laForm[UnitStep[x_], p_] := laParen["if 0 \[LessEqual] " <> laForm[x, 0] <> " then 1 else 0", p > 0];
+laForm[Floor[x_], _] := "\[LeftFloor]" <> laForm[x, 0] <> "\[RightFloor]";
+laForm[Ceiling[x_], _] := "\[LeftCeiling]" <> laForm[x, 0] <> "\[RightCeiling]";
 laForm[Sign[x_], p_] := laParen["SignType.sign " <> laForm[x, 50], p > 40];
 laForm[Exp[x_], p_] := laParen["Real.exp " <> laForm[x, 50], p > 40];
 laForm[Log[x_], p_] := laParen["Real.log " <> laForm[x, 50], p > 40];
@@ -488,32 +489,32 @@ laForm[Binomial[n_, k_], p_] := laParen["Nat.choose " <> laForm[n, 50] <> " " <>
 (* relations *)
 laForm[Equal[a_, b_], p_] := laParen[laForm[a, 10] <> " = " <> laForm[b, 10], p > 5];
 laForm[Equal[a_, b_, c__], p_] := laForm[And @@ Thread[{a, b, c}[[;; -2]] == {b, c}], p];
-laForm[Unequal[a_, b_], p_] := laParen[laForm[a, 10] <> " \:2260 " <> laForm[b, 10], p > 5];
+laForm[Unequal[a_, b_], p_] := laParen[laForm[a, 10] <> " \[NotEqual] " <> laForm[b, 10], p > 5];
 laForm[Less[a_, b_], p_] := laParen[laForm[a, 10] <> " < " <> laForm[b, 10], p > 5];
 laForm[Greater[a_, b_], p_] := laParen[laForm[a, 10] <> " > " <> laForm[b, 10], p > 5];
-laForm[LessEqual[a_, b_], p_] := laParen[laForm[a, 10] <> " \:2264 " <> laForm[b, 10], p > 5];
-laForm[GreaterEqual[a_, b_], p_] := laParen[laForm[a, 10] <> " \:2265 " <> laForm[b, 10], p > 5];
+laForm[LessEqual[a_, b_], p_] := laParen[laForm[a, 10] <> " \[LessEqual] " <> laForm[b, 10], p > 5];
+laForm[GreaterEqual[a_, b_], p_] := laParen[laForm[a, 10] <> " \[GreaterEqual] " <> laForm[b, 10], p > 5];
 laForm[(h : Less | LessEqual | Greater | GreaterEqual)[a_, b_, c__], p_] := laForm[And @@ MapThread[h, {{a, b, c}[[;; -2]], {b, c}}], p];
-laForm[Divisible[a_, b_], p_] := laParen[laForm[b, 10] <> " \:2223 " <> laForm[a, 10], p > 5];
+laForm[Divisible[a_, b_], p_] := laParen[laForm[b, 10] <> " \[Divides] " <> laForm[a, 10], p > 5];
 laForm[Element[x_, Reals], _] := "True";
-laForm[Element[x_, s_], p_] := laParen[laForm[x, 10] <> " \:2208 " <> laForm[s, 10], p > 5];
+laForm[Element[x_, s_], p_] := laParen[laForm[x, 10] <> " \[Element] " <> laForm[s, 10], p > 5];
 
 (* logic *)
 (* And / Or / Max / Min are Flat + OneIdentity: a pattern And[args__] would match any expression *)
-laForm[e_And, p_] := laParen[StringRiffle[laForm[#, 1] & /@ (List @@ e), " \:2227 "], p > 0];
-laForm[e_Or, p_] := laParen[StringRiffle[laForm[#, 1] & /@ (List @@ e), " \:2228 "], p > 0];
-laForm[Not[a_], p_] := laParen["\:00ac" <> laForm[a, 50], p > 40];
-laForm[Implies[a_, b_], p_] := laParen[laForm[a, 1] <> " \:2192 " <> laForm[b, 0], p > 0];
-laForm[Equivalent[a_, b_], p_] := laParen[laForm[a, 1] <> " \:2194 " <> laForm[b, 1], p > 0];
+laForm[e_And, p_] := laParen[StringRiffle[laForm[#, 1] & /@ (List @@ e), " \[And] "], p > 0];
+laForm[e_Or, p_] := laParen[StringRiffle[laForm[#, 1] & /@ (List @@ e), " \[Or] "], p > 0];
+laForm[Not[a_], p_] := laParen["\[Not]" <> laForm[a, 50], p > 40];
+laForm[Implies[a_, b_], p_] := laParen[laForm[a, 1] <> " \[RightArrow] " <> laForm[b, 0], p > 0];
+laForm[Equivalent[a_, b_], p_] := laParen[laForm[a, 1] <> " \[LeftRightArrow] " <> laForm[b, 1], p > 0];
 (* definitions with a bare ForAll / Exists head are silently dropped by the kernel: use Verbatim heads *)
 (* binder type of quantified variables ("" = none; LeanLogicTheorem sets "\:211d", "\:2124", ...) *)
 $laBinderType = "";
 laBinderSuffix[] := If[StringQ[$laBinderType] && $laBinderType =!= "", " : " <> $laBinderType, ""];
-laForm[Verbatim[ForAll][x_Symbol, body_], p_] := laParen["\:2200 " <> LeanIdentifier[x] <> laBinderSuffix[] <> ", " <> laForm[body, 0], p > 0];
-laForm[Verbatim[ForAll][xs_List, body_], p_] := laParen["\:2200 " <> StringRiffle[LeanIdentifier /@ xs, " "] <> laBinderSuffix[] <> ", " <> laForm[body, 0], p > 0];
+laForm[Verbatim[ForAll][x_Symbol, body_], p_] := laParen["\[ForAll] " <> LeanIdentifier[x] <> laBinderSuffix[] <> ", " <> laForm[body, 0], p > 0];
+laForm[Verbatim[ForAll][xs_List, body_], p_] := laParen["\[ForAll] " <> StringRiffle[LeanIdentifier /@ xs, " "] <> laBinderSuffix[] <> ", " <> laForm[body, 0], p > 0];
 laForm[Verbatim[ForAll][x_, cond_, body_], p_] := laForm[ForAll[x, Implies[cond, body]], p];
-laForm[Verbatim[Exists][x_Symbol, body_], p_] := laParen["\:2203 " <> LeanIdentifier[x] <> laBinderSuffix[] <> ", " <> laForm[body, 0], p > 0];
-laForm[Verbatim[Exists][xs_List, body_], p_] := laParen["\:2203 " <> StringRiffle[LeanIdentifier /@ xs, " "] <> laBinderSuffix[] <> ", " <> laForm[body, 0], p > 0];
+laForm[Verbatim[Exists][x_Symbol, body_], p_] := laParen["\[Exists] " <> LeanIdentifier[x] <> laBinderSuffix[] <> ", " <> laForm[body, 0], p > 0];
+laForm[Verbatim[Exists][xs_List, body_], p_] := laParen["\[Exists] " <> StringRiffle[LeanIdentifier /@ xs, " "] <> laBinderSuffix[] <> ", " <> laForm[body, 0], p > 0];
 laForm[Verbatim[Exists][x_, cond_, body_], p_] := laForm[Exists[x, And[cond, body]], p];
 
 (* function application of unknown heads, lists *)
@@ -543,7 +544,7 @@ laLeanType[True | False] := "Bool";
 laLeanType[_String] := "String";
 laLeanType[{}] := "List Int";
 laLeanType[l_List] := "List " <> laTypeParen[laLeanType[First[l]]];
-laLeanType[LeanTuple[args__]] := StringRiffle[laTypeParen /@ (laLeanType /@ {args}), " \:00d7 "];
+laLeanType[LeanTuple[args__]] := StringRiffle[laTypeParen /@ (laLeanType /@ {args}), " \[Times] "];
 laLeanType[_] := "Int";
 laTypeParen[t_String] := If[StringContainsQ[t, " "], "(" <> t <> ")", t];
 
@@ -595,7 +596,7 @@ LeanTheorem[a_Association][prop_String] := Switch[prop,
   _, If[KeyExistsQ[a, prop], a[prop], Lookup[a["Data"], prop, Missing["KeyAbsent", prop]]]];
 
 LeanTheorem /: MakeBoxes[t : LeanTheorem[a_Association], fmt : (StandardForm | TraditionalForm)] := Module[{above, below, icon},
-  icon = Graphics[{Darker[Blue, 0.2], Text[Style["\:2200", Bold, 18, Darker[Blue, 0.2]], {0, 0}]}, ImageSize -> 28, PlotRange -> 1];
+  icon = Graphics[{Darker[Blue, 0.2], Text[Style["\[ForAll]", Bold, 18, Darker[Blue, 0.2]], {0, 0}]}, ImageSize -> 28, PlotRange -> 1];
   above = {
     {BoxForm`SummaryItem[{"Name: ", a["Name"]}], BoxForm`SummaryItem[{"Variables: ", Length[a["Variables"]]}]},
     {BoxForm`SummaryItem[{"Conclusion: ", Style[StringTake[a["Conclusion"], UpTo[120]], "Input", 10]}], SpanFromLeft}};
@@ -884,12 +885,12 @@ LeanPolynomialTheorem[name_String, vars_List, hyps_List, goal_, opts : OptionsPa
       hypNames, ndNames]], {k, Length[goals]}];
   proof = If[Length[goals] == 1, First[proofs],
     "refine \:27e8" <> StringRiffle[ConstantArray["?_", Length[goals]], ", "] <> "\:27e9\n" <>
-      StringRiffle["\:00b7 " <> StringReplace[#, "\n" -> "\n  "] & /@ proofs, "\n"]];
+      StringRiffle["\[CenterDot] " <> StringReplace[#, "\n" -> "\n  "] & /@ proofs, "\n"]];
   (* hypotheses and conclusion as Lean text (a WL equation 0 == 0 would evaluate to True) *)
-  ordHyps = (ordNames[#] -> ("0 " <> If[signs[[#, 2]], "<", "\:2264"] <> " " <> laForm[signs[[#, 1]], 10])) & /@ usedSigns;
+  ordHyps = (ordNames[#] -> ("0 " <> If[signs[[#, 2]], "<", "\[LessEqual]"] <> " " <> laForm[signs[[#, 1]], 10])) & /@ usedSigns;
   thmHyps = Join[MapThread[#1 -> (laForm[#2, 10] <> " = 0") &, {hypNames, hpolys}], ordHyps,
-    Pick[MapThread[#1 -> (laForm[#2, 10] <> " \:2260 0") &, {ndNames, ndUsed}], AssociationQ /@ ordCerts, False]];
-  concl = StringRiffle[laForm[#, 10] <> " = 0" & /@ goals, " \:2227 "];
+    Pick[MapThread[#1 -> (laForm[#2, 10] <> " \[NotEqual] 0") &, {ndNames, ndUsed}], AssociationQ /@ ordCerts, False]];
+  concl = StringRiffle[laForm[#, 10] <> " = 0" & /@ goals, " \[And] "];
   If[goals === {0}, proof = "rfl", proof = haves <> proof];
   (* an order condition may mention a variable that no equation has (a point only constrained by a side condition) *)
   thmVars = Join[vars, Complement[Variables[signs[[usedSigns, 1]]], pv]];
@@ -985,7 +986,7 @@ laOrderProofText[oc_Association, ndName_String, ordNames_Association, signs_List
   terms = Join[
     (laCoefficientText[#[[1]]] <> laSignProofTerm[#[[2]], ordNames, signs]) & /@ oc["Conditions"],
     (laCoefficientText[#[[1]]] <> "sq_nonneg (" <> laForm[#[[2]], 0] <> ")") & /@ oc["Squares"]];
-  "have " <> ndName <> " : " <> laForm[f, 10] <> " \:2260 0 := by\n" <>
+  "have " <> ndName <> " : " <> laForm[f, 10] <> " \[NotEqual] 0 := by\n" <>
   "  have hsign : 0 < " <> lhs <> " := by linear_combination " <> StringRiffle[terms, " + "] <> "\n" <>
   "  exact " <> If[r === 1, "hsign.ne'", "left_ne_zero_of_mul hsign.ne'"]];
 laCoefficientText[1] := "";
@@ -1663,7 +1664,7 @@ LeanGraphTheorem[g_Graph, prop_, opts : OptionsPattern[]] := Module[
       If[ListQ[m] && 2 Length[m] == n,
         m = Sort[{gi["Index"][#[[1]]], gi["Index"][#[[2]]]}] & /@ m;
         holds = True; cert = m; pic = <|"Kind" -> "Edges", "Edges" -> m|>;
-        AppendTo[defs, "def matching : List (Nat \:00d7 Nat) := " <> laPairList[m]];
+        AppendTo[defs, "def matching : List (Nat \[Times] Nat) := " <> laPairList[m]];
         concl = "(simple gr && perfectMatching gr matching) = true";
         claim = "the graph has a perfect matching",
         Message[LeanGraphTheorem::nocert, prop]; Return[$Failed]],
@@ -1812,7 +1813,7 @@ laSquareHints[body_, vars_List] := Module[{slacks, sq = {}, v, roots, sqrts},
   sqrts = DeleteDuplicates[Cases[body, Power[t_, 1/2] :> t, {0, Infinity}]];
   Join["sq_nonneg (" <> # <> ")" & /@ DeleteDuplicates[sq],
     Flatten[{"Real.sqrt_nonneg (" <> laForm[#, 0] <> ")",
-      "Real.sq_sqrt (show (0:\:211d) \:2264 " <> laForm[#, 0] <> " by nlinarith)"} & /@ sqrts]]];
+      "Real.sq_sqrt (show (0:\:211d) \[LessEqual] " <> laForm[#, 0] <> " by nlinarith)"} & /@ sqrts]]];
 
 laTacticSearch[hints_List, integer_] := StringRiffle[Join[
   If[integer, {"omega", "decide"}, {}],
@@ -1842,19 +1843,19 @@ LeanLogicTheorem[e_, opts : OptionsPattern[]] := Module[
       satis = If[!sat, None, laTF /@ First[SatisfiabilityInstances[e, vars, 1]]];
       Switch[stmt,
         "Tautology",
-          concl = "\:2200 " <> varSpec <> " : Prop, " <> LeanForm[en]; proof = "tauto";
+          concl = "\[ForAll] " <> varSpec <> " : Prop, " <> LeanForm[en]; proof = "tauto";
           claim = "the formula is a tautology (true for all propositions " <> varSpec <> ")",
         "Unsatisfiable",
-          concl = "\:2200 " <> varSpec <> " : Prop, \:00ac(" <> LeanForm[en] <> ")"; proof = "tauto";
+          concl = "\[ForAll] " <> varSpec <> " : Prop, \[Not](" <> LeanForm[en] <> ")"; proof = "tauto";
           claim = "the formula is unsatisfiable (false for all propositions " <> varSpec <> ")",
         "Satisfiable",
-          concl = "\:2203 " <> varSpec <> " : Prop, " <> LeanForm[en];
+          concl = "\[Exists] " <> varSpec <> " : Prop, " <> LeanForm[en];
           proof = If[ListQ[satis], "exact \:27e8" <> StringRiffle[satis, ", "] <> ", by simp\:27e9", "sorry"];
           claim = "the formula is satisfiable" <> If[ListQ[satis], " (" <> StringRiffle[MapThread[ToString[#1] <> " = " <> #2 &, {vars, satis}], ", "] <> ")", ""],
         _,
-          concl = "\:00ac(\:2200 " <> varSpec <> " : Prop, " <> LeanForm[en] <> ") \:2227 (\:2203 " <> varSpec <> " : Prop, " <> LeanForm[en] <> ")";
+          concl = "\[Not](\[ForAll] " <> varSpec <> " : Prop, " <> LeanForm[en] <> ") \[And] (\[Exists] " <> varSpec <> " : Prop, " <> LeanForm[en] <> ")";
           proof = If[ListQ[fals] && ListQ[satis],
-            "constructor\n\:00b7 intro h\n  have h0 := h " <> StringRiffle[fals, " "] <> "\n  simp at h0\n\:00b7 exact \:27e8" <> StringRiffle[satis, ", "] <> ", by simp\:27e9",
+            "constructor\n\[CenterDot] intro h\n  have h0 := h " <> StringRiffle[fals, " "] <> "\n  simp at h0\n\[CenterDot] exact \:27e8" <> StringRiffle[satis, ", "] <> ", by simp\:27e9",
             "sorry"];
           claim = "the formula is neither a tautology nor a contradiction: it fails for " <>
             If[ListQ[fals], StringRiffle[MapThread[ToString[#1] <> " = " <> #2 &, {vars, fals}], ", "], "?"] <> " and holds for " <>
@@ -1891,7 +1892,7 @@ LeanLogicTheorem[e_, opts : OptionsPattern[]] := Module[
             claim = "a witness: " <> StringRiffle[MapThread[ToString[#1] <> " = " <> ToString[#2, InputForm] &, {qvars, assign}], ", "],
             proof = "sorry"; claim = "no witness found by FindInstance"],
         stmt === "False" && qkind === "ForAll" && FreeQ[body, Verbatim[ForAll] | Verbatim[Exists]],
-          concl = "\:00ac(" <> concl <> ")";
+          concl = "\[Not](" <> concl <> ")";
           inst = Quiet @ Check[FindInstance[Not[body], qvars, Integers, 1], {}];
           If[inst === {} && domain =!= Integers, inst = Quiet @ Check[FindInstance[Not[body], qvars, domain, 1], {}]];
           If[ListQ[inst] && inst =!= {},
@@ -1900,7 +1901,7 @@ LeanLogicTheorem[e_, opts : OptionsPattern[]] := Module[
             claim = "false: a counterexample is " <> StringRiffle[MapThread[ToString[#1] <> " = " <> ToString[#2, InputForm] &, {qvars, assign}], ", "],
             proof = "sorry"; claim = "false (Mathematica), but no counterexample was found"],
         stmt === "False" && qkind === "Exists" && FreeQ[body, Verbatim[ForAll] | Verbatim[Exists]],
-          concl = "\:00ac(" <> concl <> ")";
+          concl = "\[Not](" <> concl <> ")";
           proof = "push_neg\nintro " <> StringRiffle[LeanIdentifier /@ qvars, " "] <> "\nfirst\n  | " <> laTacticSearch[hints, domain =!= Reals];
           claim = "false: no " <> StringRiffle[ToString /@ qvars, ", "] <> " in " <> type <> " satisfies " <> laClaimText[body],
         True,
@@ -1989,7 +1990,7 @@ laTraceUnits[proof_String] := Module[
     If[parent > 0, uOpens[parent] = Append[uOpens[parent], nb]]; nb);
   startUnit[col_, s_] := (nu++; cur = nu;
     uLines[nu] = {s}; uCol[nu] = col; uBlock[nu] = Last[stack]; uOpens[nu] = {};
-    bm = StringCases[StringReplace[s, StartOfString ~~ (" " ..) -> ""], RegularExpression["^(\:00b7|\\.)\\s+"]];
+    bm = StringCases[StringReplace[s, StartOfString ~~ (" " ..) -> ""], RegularExpression["^(\[CenterDot]|\\.)\\s+"]];
     uBullet[nu] = bm =!= {};
     If[uBullet[nu], newBlock[col + StringLength[First[bm]], nu]]);
   Do[
@@ -2019,13 +2020,13 @@ laTraceInstrument[proof_String, expandLC_, k0_Integer] := Module[{p = laTraceUni
     With[{col = u["Column"], ls = u["Lines"]},
       k++; AppendTo[out, laSpaces[col] <> laTraceMarker[k]];
       (* the text of the tactic proper (after a bullet) and whether it is a plain one-block linear_combination *)
-      content = StringReplace[StringTrim[ls[[1]]], RegularExpression["^(\:00b7|\\.)\\s+"] -> ""];
+      content = StringReplace[StringTrim[ls[[1]]], RegularExpression["^(\[CenterDot]|\\.)\\s+"] -> ""];
       inner = u["Bullet"] && !MemberQ[usedBlocks, First[u["Opens"]]];
       lcQ = TrueQ[expandLC] && (!u["Bullet"] && u["Opens"] === {} || inner) &&
         StringStartsQ[content, "linear_combination" ~~ (WhitespaceCharacter | "(")] && !StringContainsQ[StringRiffle[ls, " "], "(norm"] &&
         laBracketBalance[StringRiffle[laCodeOf /@ ls, " "]] == 0;
       If[lcQ,
-        (* linear_combination e  ->  linear_combination (norm := skip) e; trace_state; ring1  (inside the bullet for "\:00b7 linear_combination e") *)
+        (* linear_combination e  ->  linear_combination (norm := skip) e; trace_state; ring1  (inside the bullet for "\[CenterDot] linear_combination e") *)
         blk = If[u["Bullet"], First[u["Opens"]], u["Block"]];
         col2 = If[u["Bullet"], p["Blocks"][blk]["Column"], col];
         out = Join[out, {StringReplace[ls[[1]], "linear_combination" -> "linear_combination (norm := skip)", 1]}, Rest[ls]];
@@ -2049,8 +2050,8 @@ laParseGoals[s_String] := If[MemberQ[{"", "no goals"}, StringTrim[s]], {},
   laParseGoal /@ Select[StringSplit[s, RegularExpression["\\n[ \\t]*\\n"]], StringTrim[#] =!= "" &]];
 laParseGoal[g_String] := Module[{lines = StringSplit[StringTrim[g, "\n"], "\n"], case = None, pos, ctx = {}, target},
   If[lines =!= {} && StringStartsQ[First[lines], "case "], case = StringTrim[StringDrop[First[lines], 5]]; lines = Rest[lines]];
-  pos = LengthWhile[lines, !StringStartsQ[#, "\:22a2"] &] + 1;
-  target = StringTrim[StringReplace[StringRiffle[lines[[pos ;;]], "\n"], {StartOfString ~~ "\:22a2" -> "", RegularExpression["\\s*\\n\\s*"] -> " "}]];
+  pos = LengthWhile[lines, !StringStartsQ[#, "\[RightTee]"] &] + 1;
+  target = StringTrim[StringReplace[StringRiffle[lines[[pos ;;]], "\n"], {StartOfString ~~ "\[RightTee]" -> "", RegularExpression["\\s*\\n\\s*"] -> " "}]];
   Do[If[StringStartsQ[ln, " " | "\t"] && ctx =!= {}, ctx[[-1]] = ctx[[-1]] <> " " <> StringTrim[ln], AppendTo[ctx, ln]], {ln, lines[[;; pos - 1]]}];
   <|"case" -> case, "target" -> target,
     "context" -> (With[{sp = StringSplit[#, " : ", 2]}, If[Length[sp] == 2, <|"name" -> sp[[1]], "type" -> sp[[2]]|>, <|"name" -> #, "type" -> ""|>]] & /@ ctx)|>];
@@ -2061,11 +2062,11 @@ laGoalDisplay[g_Association] := Pane[Column[{
     If[g["case"] =!= None, Style["case " <> g["case"], GrayLevel[0.45], Italic, 10], Nothing],
     If[g["context"] =!= {}, Column[Style[#name <> " : " <> #type, "Input", 10] & /@ g["context"], Spacings -> 0.15], Nothing],
     Style[StringRepeat["\[LongDash]", 14], GrayLevel[0.6]],
-    Style["\:22a2 " <> g["target"], Bold, "Input", 10]}, Spacings -> 0.2],
+    Style["\[RightTee] " <> g["target"], Bold, "Input", 10]}, Spacings -> 0.2],
   ImageSize -> {UpTo[560], UpTo[420]}, Scrollbars -> Automatic, AppearanceElements -> None];
 laStateDisplay[goals_] := Which[
   MissingQ[goals], Style["(not reached)", GrayLevel[0.5], Italic],
-  goals === {}, Style["\:2713 No goals", Darker[Green, 0.3], Bold],
+  goals === {}, Style["\[Checkmark] No goals", Darker[Green, 0.3], Bold],
   True, Column[Join[{Style[ToString[Length[goals]] <> If[Length[goals] == 1, " goal", " goals"], GrayLevel[0.45], Italic]},
     laGoalDisplay /@ goals], Spacings -> 0.8]];
 
@@ -2181,7 +2182,7 @@ laGoalGraph[steps_List, final_List] := Module[{ids = <||>, goalOf = <||>, n = 0,
   vs = Join[Values[ids], terms];
   vlabels = Join[
     KeyValueMap[With[{g = goalOf[#2]}, #2 -> Placed[{Style[laShortTactic[g["target"], 40], 8, "Input"], laGoalDisplay[g]}, {Above, Tooltip}]] &, ids],
-    (# -> Placed[Style["\:2713", 11, Bold, Darker[Green, 0.4]], Below]) & /@ terms];
+    (# -> Placed[Style["\[Checkmark]", 11, Bold, Darker[Green, 0.4]], Below]) & /@ terms];
   vstyle = Join[
     KeyValueMap[#2 -> Which[MemberQ[openKeys, #1], $laColOpen, MemberQ[roots, #2], $laColLemma, True, Directive[RGBColor[1., 0.85, 0.55], EdgeForm[RGBColor[0.5, 0.3, 0., 0.75]]]] &, ids],
     (# -> $laColAxiom) & /@ terms];
@@ -2388,7 +2389,7 @@ laCertificateLegend[thm_LeanTheorem] := Module[{certs = thm["Certificates"], hs 
           Row[{"c" <> ToString[i] <> If[Length[certs] > 1, " (goal " <> ToString[k] <> ")", ""] <> " = ", laPolyForm[certs[[k]]["Coefficients"][[i]]]}]]}, {i, Length[hs]}], {k, Length[certs]}], 1]],
     Alignment -> Left, Dividers -> {None, {2 -> GrayLevel[0.75]}}, Spacings -> {1.2, 0.5}]];
 
-(* "d\:00b7g" with the factor written out (never a private symbol in the output) *)
+(* "d\[CenterDot]g" with the factor written out (never a private symbol in the output) *)
 laFactorTimesG[c_Association] := If[c["Factor"] === 1 || Total[c["FactorExponents"]] == 0, "g",
   Row[{"(", laPolyForm[c["Factor"]], ")\[CenterDot]g"}]];
 laCombinationForm[c_Association, hs_List, coeffs_ : True] := Row[Riffle[Table[If[c["Coefficients"][[i]] === 0, Nothing,
@@ -2794,20 +2795,20 @@ If[Length[Names["ClaudeCode`$ClaudePackageAuxKeywordMap"]] > 0 && AssociationQ[C
       "proofview" -> {"LeanProofView", "LeanProofTrace", "ProofView", "trace_state", "\:8a3c\:660e\:306e\:904e\:7a0b", "\:8a3c\:660e\:904e\:7a0b",
        "\:30b4\:30fc\:30eb\:6728", "goal tree", "tactic state"}|>];
 
-(* === load message === *)
+(*(* === load message === *)
 Print[Style["LeanAssist \:30d1\:30c3\:30b1\:30fc\:30b8\:304c\:30ed\:30fc\:30c9\:3055\:308c\:307e\:3057\:305f\:3002", Bold]];
 Print["
-  LeanAssistStatus[]                      \:2192 Lean toolchain / Mathlib project / LeanLink \:306e\:72b6\:614b
-  LeanCheck[src] / LeanCheckFile[file]    \:2192 Lean \:30bd\:30fc\:30b9\:3092\:30b3\:30f3\:30d1\:30a4\:30eb: \:8a3a\:65ad\:30fbsorry\:30fb#print axioms \:3092\:69cb\:9020\:5316\:3057\:3066\:8fd4\:3059
-  LeanTheorem[name, vars, hyps, concl]    \:2192 WL \:306e\:547d\:984c\:304b\:3089 Lean \:306e\:5b9a\:7406 (LeanForm \:3067\:5f0f\:3092\:5909\:63db)\:3001LeanSource / LeanProve
-  LeanPolynomialCertificate[g, hs, vars]  \:2192 Groebner \:57fa\:5e95\:3067 linear_combination \:306e\:4fc2\:6570 (\:8a3c\:660e\:66f8) \:3092\:8a08\:7b97
-  LeanPolynomialTheorem[name, vars, hs, g] \:2192 \:591a\:9805\:5f0f\:6052\:7b49\:5f0f\:306e\:5b9a\:7406 (\:8a3c\:660e\:306f\:8a3c\:660e\:66f8\:304b\:3089\:81ea\:52d5\:751f\:6210)
-  LeanGeometryPolynomials[scene]          \:2192 GeometricScene \:306e\:4eee\:5b9a\:3092\:5ea7\:6a19\:591a\:9805\:5f0f\:3078
-  LeanGeometryTheorem[scene, concl]       \:2192 \:5e7e\:4f55\:306e\:5b9a\:7406: \:5ea7\:6a19\:5316 \:2192 \:8a3c\:660e\:66f8 \:2192 Lean \:8a3c\:660e (RandomInstance \:3067\:6570\:5024\:691c\:67fb)
-  LeanGeometryReport / LeanGeometryConjectures \:2192 \:56f3\:30fb\:5b9a\:7406\:30fbLean \:306e\:7d50\:679c\:3092\:307e\:3068\:3081\:3066\:8868\:793a / \:4e88\:60f3\:3092\:4e00\:62ec\:8a3c\:660e
-  LeanGraphReport[g, prop]                \:2192 Graph \:306e\:6027\:8cea (\:5f69\:8272\:30fb\:30cf\:30df\:30eb\:30c8\:30f3\:30fb\:9023\:7d50\:30fb\:540c\:578b\:2026): \:8a3c\:660e\:66f8\:3092\:56f3\:793a\:3057 Lean \:306e decide \:3067\:691c\:67fb
-  LeanLogicReport[expr]                   \:2192 \:8ad6\:7406\:5f0f: \:771f\:7406\:5024\:8868 / \:30d7\:30ed\:30c3\:30c8\:3067\:53ef\:8996\:5316\:3057 Lean \:3067\:8a3c\:660e (tauto / nlinarith / \:53cd\:4f8b)
-  LeanDataDefinitions[<|name -> data|>]   \:2192 WL \:30c7\:30fc\:30bf\:3092 Lean \:306e def \:306b (decide \:578b\:306e\:6709\:9650\:691c\:8a3c\:7528)
-  LeanLinkImport[thm]                     \:2192 Wolfram/LeanLink \:306e LeanEnvironment \:3078 (\:5f0f\:30b0\:30e9\:30d5\:30fbtactic \:72b6\:614b)
-  LeanProofTrace[thm] / LeanProofView[thm] \:2192 \:8a3c\:660e\:306e\:904e\:7a0b: \:5404 tactic \:524d\:5f8c\:306e\:30b4\:30fc\:30eb\:30fb\:30b4\:30fc\:30eb\:6728\:30fb\:8a3c\:660e\:66f8\:30b0\:30e9\:30d5\:30fb\:5358\:9805\:5f0f\:306e\:6253\:3061\:6d88\:3057\:30fb\:56f3\:306e\:624b\:9806 (Report \:306f "ProofView" -> True)
-"];
+  LeanAssistStatus[]                      \[RightArrow] Lean toolchain / Mathlib project / LeanLink \:306e\:72b6\:614b
+  LeanCheck[src] / LeanCheckFile[file]    \[RightArrow] Lean \:30bd\:30fc\:30b9\:3092\:30b3\:30f3\:30d1\:30a4\:30eb: \:8a3a\:65ad\:30fbsorry\:30fb#print axioms \:3092\:69cb\:9020\:5316\:3057\:3066\:8fd4\:3059
+  LeanTheorem[name, vars, hyps, concl]    \[RightArrow] WL \:306e\:547d\:984c\:304b\:3089 Lean \:306e\:5b9a\:7406 (LeanForm \:3067\:5f0f\:3092\:5909\:63db)\:3001LeanSource / LeanProve
+  LeanPolynomialCertificate[g, hs, vars]  \[RightArrow] Groebner \:57fa\:5e95\:3067 linear_combination \:306e\:4fc2\:6570 (\:8a3c\:660e\:66f8) \:3092\:8a08\:7b97
+  LeanPolynomialTheorem[name, vars, hs, g] \[RightArrow] \:591a\:9805\:5f0f\:6052\:7b49\:5f0f\:306e\:5b9a\:7406 (\:8a3c\:660e\:306f\:8a3c\:660e\:66f8\:304b\:3089\:81ea\:52d5\:751f\:6210)
+  LeanGeometryPolynomials[scene]          \[RightArrow] GeometricScene \:306e\:4eee\:5b9a\:3092\:5ea7\:6a19\:591a\:9805\:5f0f\:3078
+  LeanGeometryTheorem[scene, concl]       \[RightArrow] \:5e7e\:4f55\:306e\:5b9a\:7406: \:5ea7\:6a19\:5316 \[RightArrow] \:8a3c\:660e\:66f8 \[RightArrow] Lean \:8a3c\:660e (RandomInstance \:3067\:6570\:5024\:691c\:67fb)
+  LeanGeometryReport / LeanGeometryConjectures \[RightArrow] \:56f3\:30fb\:5b9a\:7406\:30fbLean \:306e\:7d50\:679c\:3092\:307e\:3068\:3081\:3066\:8868\:793a / \:4e88\:60f3\:3092\:4e00\:62ec\:8a3c\:660e
+  LeanGraphReport[g, prop]                \[RightArrow] Graph \:306e\:6027\:8cea (\:5f69\:8272\:30fb\:30cf\:30df\:30eb\:30c8\:30f3\:30fb\:9023\:7d50\:30fb\:540c\:578b\[Ellipsis]): \:8a3c\:660e\:66f8\:3092\:56f3\:793a\:3057 Lean \:306e decide \:3067\:691c\:67fb
+  LeanLogicReport[expr]                   \[RightArrow] \:8ad6\:7406\:5f0f: \:771f\:7406\:5024\:8868 / \:30d7\:30ed\:30c3\:30c8\:3067\:53ef\:8996\:5316\:3057 Lean \:3067\:8a3c\:660e (tauto / nlinarith / \:53cd\:4f8b)
+  LeanDataDefinitions[<|name -> data|>]   \[RightArrow] WL \:30c7\:30fc\:30bf\:3092 Lean \:306e def \:306b (decide \:578b\:306e\:6709\:9650\:691c\:8a3c\:7528)
+  LeanLinkImport[thm]                     \[RightArrow] Wolfram/LeanLink \:306e LeanEnvironment \:3078 (\:5f0f\:30b0\:30e9\:30d5\:30fbtactic \:72b6\:614b)
+  LeanProofTrace[thm] / LeanProofView[thm] \[RightArrow] \:8a3c\:660e\:306e\:904e\:7a0b: \:5404 tactic \:524d\:5f8c\:306e\:30b4\:30fc\:30eb\:30fb\:30b4\:30fc\:30eb\:6728\:30fb\:8a3c\:660e\:66f8\:30b0\:30e9\:30d5\:30fb\:5358\:9805\:5f0f\:306e\:6253\:3061\:6d88\:3057\:30fb\:56f3\:306e\:624b\:9806 (Report \:306f "ProofView" -> True)
+"];*)

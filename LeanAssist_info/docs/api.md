@@ -79,7 +79,7 @@ import、preamble、定理の順の Lean ソース。複数の定理は 1 ファ
 `LeanCheck[LeanSource[thm]]`。結果の `"Theorem"` に元の定理、`"TheoremStatus"` に定理ごとの判定。
 
 ### LeanForm[expr] → String
-WL 式を Lean の式テキストにする。多項式・有理式 (`*`, `^`, `/`)、`Equal`/`Unequal`/不等式、`And`/`Or`/`Not`/`Implies`/`Equivalent`、`ForAll`/`Exists`、`Abs`、`Max`/`Min`、`If`/`Boole`/`Piecewise`、`Mod`、`Sqrt` (`Real.sqrt`)、`Pi` (`Real.pi`)。有理数は `(p/q)`、文字列はそのまま。未知の頭部は `f a b` 形式。
+WL 式を Lean の式テキストにする。多項式・有理式 (`*`, `^`, `/`)、`Equal`/`Unequal`/不等式 (連鎖比較 `Equal[a,b,c]` 等は `And` に展開)、`And`/`Or`/`Not`/`Implies`/`Equivalent`、`ForAll`/`Exists`、`Abs`、`Max`/`Min`、`If`/`Boole`/`Piecewise`、`Mod`、`Sqrt` (`Real.sqrt`)、`Pi` (`Real.pi`)、`Floor` (`⌊x⌋`)、`Ceiling` (`⌈x⌉`)、`Sign` (`SignType.sign`)、`Exp` (`Real.exp`)、`Log` (`Real.log`)、`Sin` (`Real.sin`)、`Cos` (`Real.cos`)、`Factorial` (`Nat.factorial`)、`Binomial` (`Nat.choose`)、`Divisible[a,b]` (`b ∣ a`)、`Element[x, Reals]` (`True`)、`Element[x, s]` (`x ∈ s`)。有理数は `(p/q)`、文字列はそのまま。未知の頭部は `f a b` 形式。
 
 ### LeanIdentifier[sym] → String
 Lean の識別子 (`Subscript[x, 1]` → `x_1`、`$` → `_`)。
@@ -141,7 +141,7 @@ exact (mul_eq_zero.mp hprod).resolve_left hnd
 | `"Polynomials"`, `"NonDegenerate"` | 全仮定の多項式 (= 0) と非退化候補 (≠ 0; `Triangle` の符号付き面積など) |
 | `"Unsupported"`, `"Caveats"` | 翻訳できなかった仮定と注意 (角の等式は cos² 条件、面積は符号付き、など) |
 
-対応する語彙: `Triangle`、`Polygon`、`Element[p, Line | InfiniteLine | HalfLine]`、`Element[p, Circle[o, r]]` (r は記号または `EuclideanDistance[o, a]`)、`Element[p, CircleThrough[...]]`、`p == Midpoint[{a, b}]`、`p == TriangleCenter[{a,b,c}, "Centroid" | "Circumcenter" | "Orthocenter"]`、`p == q`、`GeometricAssertion` の `"Collinear"`, `"Parallel"`, `"Perpendicular"`, `"Concurrent"`, `"Concyclic"`, `"Congruent"`, `"Similar"`, `"Equilateral"`, `"Counterclockwise"`/`"Clockwise"` (順序条件)、`{"SameSide" | "OppositeSides", line}` (順序条件)、`Element[p, Triangle[...]]` (内部、順序条件)、`CollinearPoints`、`PlanarAngle[...] == θ` (90° は内積 = 0、他は cos² 条件)、`PlanarAngle == PlanarAngle`、`PlanarAngle == 2 PlanarAngle` (どちらも cos² 条件; 結論では、より強く次数が半分の「向き付きの角の mod 180° の関係」(z₁ = ū₁v₁ と z₂ または z₂² が平行) を代替として持つ — `LeanGeometryTheorem` の `"AlternativeThreshold"` を参照)、`EuclideanDistance` の積・冪・定数倍の等式 (両辺を 2 乗)、その他の距離関係 (距離変数 `d ≥ 0` を導入)、`Area[Triangle | Polygon]` の等式 (符号付き面積)、`SignedRatio[a, p, b]` を含む有理式の等式 (分子 = 0、分母 ≠ 0)。連言 `And[...]` も可。`InfiniteLine[{o, x}]` / `HalfLine[{o, x}]` は点の記号のままだと `{o, x}` が方向ベクトルと解釈されて評価されてしまうので、場面の中の `Inactive` のまま扱う (2026-10-19 以前は未対応扱いになっていた)。
+対応する語彙: `Triangle`、`Polygon`、`Element[p, Line | InfiniteLine | HalfLine]`、`Element[p, Circle[o, r]]` (r は記号または `EuclideanDistance[o, a]`)、`Element[p, CircleThrough[...]]`、`Element[p, Circumsphere[...]]`、`p == Midpoint[{a, b}]`、`p == TriangleCenter[{a,b,c}, "Centroid" | "Circumcenter" | "Orthocenter"]`、`p == q`、`GeometricAssertion` の `"Collinear"`, `"Parallel"`, `"Perpendicular"`, `"Concurrent"`, `"Concyclic"`, `"Congruent"`, `"Similar"`, `"Equilateral"`, `"Counterclockwise"`/`"Clockwise"` (順序条件)、`{"SameSide" | "OppositeSides", line}` (順序条件)、`Element[p, Triangle[...]]` (内部、順序条件)、`CollinearPoints`、`PlanarAngle[...] == θ` (90° は内積 = 0、他は cos² 条件)、`PlanarAngle == PlanarAngle`、`PlanarAngle == 2 PlanarAngle` (どちらも cos² 条件; 結論では、より強く次数が半分の「向き付きの角の mod 180° の関係」(z₁ = ū₁v₁ と z₂ または z₂² が平行) を代替として持つ — `LeanGeometryTheorem` の `"AlternativeThreshold"` を参照)、`EuclideanDistance` の積・冪・定数倍の等式 (両辺を 2 乗)、その他の距離関係 (距離変数 `d ≥ 0` を導入)、`Area[Triangle | Polygon]` の等式 (符号付き面積)、`SignedRatio[a, p, b]` を含む有理式の等式 (分子 = 0、分母 ≠ 0)。連言 `And[...]` も可。`InfiniteLine[{o, x}]` / `HalfLine[{o, x}]` は点の記号のままだと `{o, x}` が方向ベクトルと解釈されて評価されてしまうので、場面の中の `Inactive` のまま扱う (2026-10-19 以前は未対応扱いになっていた)。
 
 ### LeanGeometryStatement[concl, geo] → Association
 結論を同じ座標系で翻訳する (`"Kind"`, `"Polynomials"`, `"NonDegenerate"`, `"Caveat"`)。
@@ -211,7 +211,7 @@ LeanGraphReport[CycleGraph[5], {"Isomorphic", Graph[{1 <-> 3, 3 <-> 5, 5 <-> 2, 
 | `"Domain"` | `Automatic` | `Reals` (既定) / `Integers` (`Element[x, Integers]` があれば) / `NonNegativeIntegers` |
 | `"Statement"` | `Automatic` | 証明する文。命題論理は `"Tautology"`, `"Unsatisfiable"`, `"Satisfiable"`, `"Contingent"`、量化式は `"True"`, `"False"` |
 
-`thm["Verdict"]` (Mathematica の判定)、`thm["Claim"]`、`thm["Falsifying"]` / `thm["Satisfying"]` (命題論理の割り当て)、`thm["Instance"]` (証拠・反例)。
+`thm["Verdict"]` (Mathematica の判定)、`thm["Claim"]`、`thm["Kind"]` (`"Propositional"` / `"Quantified"`)、`thm["Falsifying"]` / `thm["Satisfying"]` (命題論理の割り当て)、`thm["Instance"]` (証拠・反例)。
 
 ### LeanLogicReport[expr, opts]
 命題論理は真理値表 (6 変数まで)、量化式は 1 変数で `Plot` (両辺のグラフ、証拠・反例の点つき)、2 変数で `RegionPlot` (成り立つ領域 = 緑、反例の領域 = 赤。`ForAll[x, cond, body]` は cond の中だけ) を描き、式・判定・Claim・Lean のソース・結果を `Grid` で返す。(2026-10-30 以前は量化式の図が `$Failed` だった。)
