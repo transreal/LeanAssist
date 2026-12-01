@@ -339,7 +339,7 @@ ru["Axioms"]["TurtleSound.model_H_all"]       (* 検査器 ⇒ ∀ m ≥ B, H(m)
 LeanTurtleUnbounded[certFile, "Perturb" -> {"b", 4, 1}, "SaveSource" -> False]["Status"]   (* "Failed" *)
 ```
 
-主張は「根 4 の pass は N(7) = 202、全ての奇数レベルで N(m+2) = 4 N(m) + 66 (33 ステップの検査を Cayley–Hamilton で全レベルへ)、任意の M に対し、あるレベルの標準超タイルとその任意の等長な写しの中で M 回を超える S 移動の後に出口で終わり、その中でタートルの一歩と一致する任意の単射な crossing 写像の入口の軌道は M 以内で繰り返さない」。残る公理は 2 つ: `TurtleGeom.edgeUnique` (標準超タイルの所有菱形は有向辺を共有しない; 基底レベルでは O1 の検査器が確かめていること)、`TurtleGeom.exitProperty_cert2_SSSR_1p_1` (補題 2)。
+主張は「根 4 の pass 族の型は正の鈍角 (`(false, true)`)、N(7) = 202、全ての奇数レベルで N(m+2) = 4 N(m) + 66 (33 ステップの検査を Cayley–Hamilton で全レベルへ)。さらに全ての奇数レベル m = 7 + 2s で、標準超タイル X の中の pass は S 交差 (命令の番号が命令列の S の位置である crossing) から始まり、N(m) > s 回の S 移動の後に出口で終わる。X の任意の等長な写し g X について、g X の所有菱形への S 交差の上でタートルの一歩と一致する任意の単射な crossing 写像のもとで、入口の軌道は N(m) 回目まで pass に一致し、N(m) 以内で繰り返さない」。2026-10-16 の最初の版は、一致を所有菱形へのすべての crossing の上で仮定していたが、この仮定は単射性と両立せず (`TurtleSound.agree_all_unsat`: 入る菱形は命令の番号に依らず、番号 −1 と −2 の crossing が同じ crossing に写る)、周期の節は空虚だった。また pass の存在も「任意の M に対してあるレベル」としか述べていなかった (2026-12-01 訂正)。条件を満たす crossing 写像が実際のタイル張りのタートルから得られることは、この定理の外にある。`"Perturb" -> {"Typ", 4}` (根の型の向きを逆にする) も拒否される。残る公理は 2 つ: `TurtleGeom.edgeUnique` (標準超タイルの所有菱形は有向辺を共有しない; 基底レベルでは O1 の検査器が確かめていること)、`TurtleGeom.exitProperty_cert2_SSSR_1p_1` (補題 2)。
 
 有界性の証明 (定理 3/4) の計算部分は `examples/turtle_bounded.wl` と `lean/turtle/TurtleBounded_template.lean`。Mathematica が σ⁸(sun) の 30 個の印付き三角形コロナ (中心の枠で書く) と、各コロナ C について σⁿ(C) 内の全軌道の証明書を作り、Lean が閉包と軌道を再計算する:
 

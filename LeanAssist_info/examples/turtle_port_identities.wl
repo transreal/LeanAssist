@@ -418,34 +418,54 @@ LeanTurtleSoundnessSource[] := tpAssembleLean[{tpLeanFile["TurtleO2_template.lea
 
 tpLeanInt[n_Integer] := If[n < 0, "(" <> ToString[n] <> ")", ToString[n]];
 
-(* the checks, the Lemma 2 axiom and the final theorem of each root *)
-tpUnboundedFinal[certName_String, B_Integer, recs_List] := Module[{one = Length[recs] == 1, thm},
+(* the checks, the Lemma 2 axiom and the final theorem of each root.  rec: id, m0, Parity, N, a, b, Steps (tpRecurrenceData) and
+   "Typ" -> {col, sign} of the root's entry port.
+   Statement (2026-12-01): the type of the root, N(m0), the closed recurrence, and for every level m0 + 2 s the pass (a segment
+   from an S-crossing to an exit, longer than s) and the period clause.  The crossing map F is required to agree with the turtle
+   step on S-crossings only (crossings whose command index is the position of an S): required on every crossing into an owned
+   rhomb, as in the first version (2026-10-16), the hypothesis cannot hold together with the injectivity of F
+   (TurtleSound.agree_all_unsat) and the clause was vacuous.  The first version also stated the pass only for some level m
+   (for every M there is m with N(m) > M) and did not state the type. *)
+tpLeanBool[b_] := If[TrueQ[b], "true", "false"];
+tpUnboundedFinal[certName_String, B_Integer, recs_List] := Module[{one = Length[recs] == 1, thm, typOf},
+  typOf[rec_] := "(" <> tpLeanBool[rec["Typ"][[1]] == 0] <> ", " <> tpLeanBool[rec["Typ"][[2]] > 0] <> ")";
   thm[rec_] := Module[{id = ToString[rec["id"]], m0 = ToString[rec["m0"]], q = ToString[rec["Parity"]],
       name = "TurtleUnbounded." <> certName <> If[one, "", "_root" <> ToString[rec["id"]]],
-      S = "(turtleSystem cert prog o1Data)"},
+      S = "(turtleSystem cert prog o1Data)", ty = typOf[rec], m, X, c, n},
+    m = "(" <> m0 <> " + 2 * s)";
+    X = "(" <> S <> ".std " <> ty <> " " <> m <> ")";
+    c = "(" <> S <> ".portIn \:03c1 " <> m <> ")";
+    n = "(" <> S <> ".N \:03c1 " <> m <> ")";
     StringJoin[
-      "/-- **Theorem U(1), certificate ", certName, ", root ", id, "** (parity ", q, ", first level ", m0, ").  In the model `turtleSystem cert prog o1Data`\n",
-      "(points of Z[\:03b6], supertiles \:03c3^m of the standard triangles, owned rhombs, the turtle step): the root's pass has N(", m0, ") = ",
-      ToString[First[rec["N"]]], " S-moves and N(m+2) = ", ToString[rec["a"]], " N(m) + ", ToString[rec["b"]], " at every level m \:2265 ", m0,
-      " of its parity\nclass (checked for dim M + 3 = ", ToString[rec["Steps"]], " steps, extended by Cayley\:2013Hamilton); for every M there is a level m at which the pass, in the\n",
-      "standard supertile X and in every isometric copy g X, has more than M S-moves inside the owned rhombs and ends with an exit; for every\n",
-      "injective crossing map F that agrees with the turtle step of g X on crossings into its owned rhombs, the orbit of the entry crossing\n",
-      "has no repetition within M crossings (the orbit is infinite or its period exceeds M S-moves). -/\n",
+      "/-- **Theorem U(1), certificate ", certName, ", root ", id, "** (parity ", q, ", first level ", m0, ", type ", ty, " = (acute, positively oriented)).\n",
+      "In the model `turtleSystem cert prog o1Data` (points of Z[\:03b6], supertiles \:03c3^m of the standard triangles, owned rhombs, the turtle step):\n",
+      "the root's pass has N(", m0, ") = ", ToString[First[rec["N"]]], " S-moves and N(m+2) = ", ToString[rec["a"]], " N(m) + ", ToString[rec["b"]], " at every level m \:2265 ", m0, " of its parity class\n",
+      "(checked for dim M + 3 = ", ToString[rec["Steps"]], " steps, extended by Cayley\:2013Hamilton).  For every level m = ", m0, " + 2 s, with X the standard supertile of\n",
+      "that type and level: N(m) > s; the entry crossing is an S-crossing; the crossings number 0, \:2026, N(m) \:2212 1 of the pass lead into rhombs\n",
+      "owned by X and the N(m)-th is the exit port, which leads to a rhomb not owned by X; and for every isometry g and every injective\n",
+      "crossing map F that agrees with the turtle step of g X on the S-crossings into rhombs owned by g X, the orbit of the entry crossing\n",
+      "under F is the pass for N(m) steps and has no repetition within N(m) crossings (the orbit is infinite or its period exceeds N(m)\n",
+      "S-moves).  That such an F exists for the turtle of a Penrose rhomb tiling is not part of this theorem. -/\n",
       "theorem ", name, " :\n",
       "    \:2203 \:03c1 : ", S, ".Fam, \:03c1.1 = ", id, " \:2227\n",
+      "      ", S, ".typ \:03c1 = ", ty, " \:2227\n",
       "      ", S, ".N \:03c1 ", m0, " = ", ToString[First[rec["N"]]], " \:2227\n",
       "      (\:2200 s, ((", S, ".N \:03c1 (", m0, " + 2 * s + 2) : \:2115) : \:2124) = ", tpLeanInt[rec["a"]], " * ((", S, ".N \:03c1 (", m0, " + 2 * s) : \:2115) : \:2124) + ", tpLeanInt[rec["b"]], ") \:2227\n",
-      "      \:2200 M : \:2115, \:2203 m, ", ToString[B], " \:2264 m \:2227 M < ", S, ".N \:03c1 m \:2227\n",
-      "        ", S, ".Seg (", S, ".std (", S, ".typ \:03c1) m) (", S, ".portIn \:03c1 m) (", S, ".N \:03c1 m) (", S, ".portOut \:03c1 m) \:2227\n",
-      "        \:00ac ", S, ".owned (", S, ".std (", S, ".typ \:03c1) m) (", S, ".enters (", S, ".portOut \:03c1 m)) \:2227\n",
+      "      \:2200 s : \:2115,\n",
+      "        s < ", n, " \:2227\n",
+      "        SCross prog ", c, " \:2227\n",
+      "        ", S, ".Seg ", X, " ", c, " ", n, " (", S, ".portOut \:03c1 ", m, ") \:2227\n",
+      "        \:00ac ", S, ".owned ", X, " (", S, ".enters (", S, ".portOut \:03c1 ", m, ")) \:2227\n",
       "        \:2200 (g : ", S, ".Iso) (F : Crs \:2192 Crs), Function.Injective F \:2192\n",
-      "          (\:2200 x, ", S, ".owned (", S, ".actT g (", S, ".std (", S, ".typ \:03c1) m)) (", S, ".enters x) \:2192\n",
-      "            F x = ", S, ".next (", S, ".actT g (", S, ".std (", S, ".typ \:03c1) m)) x) \:2192\n",
-      "          \:2200 i j, i < j \:2192 F^[i] (", S, ".actC g (", S, ".portIn \:03c1 m)) = F^[j] (", S, ".actC g (", S, ".portIn \:03c1 m)) \:2192 M < j - i := by\n",
+      "          (\:2200 x, SCross prog x \:2192 ", S, ".owned (", S, ".actT g ", X, ") (", S, ".enters x) \:2192\n",
+      "            F x = ", S, ".next (", S, ".actT g ", X, ") x) \:2192\n",
+      "          (\:2200 k, k \:2264 ", n, " \:2192\n",
+      "            F^[k] (", S, ".actC g ", c, ") = ", S, ".trace (", S, ".actT g ", X, ") (", S, ".actC g ", c, ") k) \:2227\n",
+      "          \:2200 i j, i < j \:2192 F^[i] (", S, ".actC g ", c, ") = F^[j] (", S, ".actC g ", c, ") \:2192 ", n, " < j - i := by\n",
       "  have hr : (\:27e8", id, ", ", tpLeanInt[rec["a"]], ", ", tpLeanInt[rec["b"]], ", ", ToString[First[rec["N"]]], "\:27e9 : O6Root) \:2208 o6Data := by simp [o6Data]\n",
       "  obtain \:27e8\:03c1, h\:03c1, hU\:27e9 := unbounded cert prog o1Data o6Data TurtleUnbounded.checkCertificate_ok\n",
       "    TurtleUnbounded.checkO1_ok TurtleUnbounded.checkO46_ok TurtleUnbounded.checkSide_ok\n",
-      "    TurtleGeom.exitProperty_", certName, " _ hr\n",
+      "    TurtleGeom.exitProperty_", certName, " _ hr TurtleUnbounded.root_entry_", id, "\n",
       "  obtain \:27e8hN0, -\:27e9 := root_recurrence cert o1Data o6Data TurtleUnbounded.checkCertificate_ok\n",
       "    TurtleUnbounded.checkO46_ok _ hr\n",
       "  have hrec := root_recurrence_all cert o1Data o6Data TurtleUnbounded.checkCertificate_ok\n",
@@ -453,14 +473,19 @@ tpUnboundedFinal[certName_String, B_Integer, recs_List] := Module[{one = Length[
       "  obtain \:27e8hpar, hB, hR\:27e9 := TurtleUnbounded.root_data_", id, "\n",
       "  simp only at h\:03c1 hN0 hrec\n",
       "  rw [hpar, hB, hR] at hN0 hrec\n",
-      "  refine \:27e8\:03c1, h\:03c1, ?_, ?_, fun M => ?_\:27e9\n",
+      "  have htyp : ", S, ".typ \:03c1 = ", ty, " := by\n",
+      "    rw [typ_eq, h\:03c1]\n",
+      "    exact TurtleUnbounded.root_typ_", id, "\n",
+      "  refine \:27e8\:03c1, h\:03c1, htyp, ?_, ?_, fun s => ?_\:27e9\n",
       "  \:00b7 rw [\:2190 NId_fam cert prog o1Data \:03c1, h\:03c1]\n",
       "    exact hN0\n",
       "  \:00b7 intro s\n",
       "    rw [\:2190 NId_fam cert prog o1Data \:03c1, \:2190 NId_fam cert prog o1Data \:03c1, h\:03c1]\n",
       "    exact hrec s\n",
-      "  \:00b7 obtain \:27e8m, hm, h\:27e9 := hU M\n",
-      "    exact \:27e8m, by rw [\:2190 hB]; exact hm, h\:27e9\n"]];
+      "  \:00b7 obtain \:27e8hlen, hx, hseg, hout, hF\:27e9 := hU (", m0, " + 2 * s) (by rw [hB]; omega)\n",
+      "      (by show (", m0, " + 2 * s) % 2 = portParity cert ", id, "; rw [hpar]; omega)\n",
+      "    rw [htyp] at hseg hout hF\n",
+      "    exact \:27e8by rw [hB] at hlen; omega, hx, hseg, hout, hF\:27e9\n"]];
   StringJoin[
     "\n/-! ## ", certName, ": the checks, Lemma 2, and Theorem U(1) -/\n\n",
     "section\nopen TurtleO2 TurtleO1 TurtleO46 TurtleSound\n\n",
@@ -469,9 +494,14 @@ tpUnboundedFinal[certName_String, B_Integer, recs_List] := Module[{one = Length[
     "/-- O4 and O6 of the roots -/\ntheorem TurtleUnbounded.checkO46_ok : checkO46 cert o1Data o6Data = true := by decide +kernel\n\n",
     "/-- the side conditions (standard frames, parities 0/1, entry ports in the key range of the O1 table) -/\n",
     "theorem TurtleUnbounded.checkSide_ok : checkSide cert o1Data = true := by decide +kernel\n\n",
-    StringRiffle[Table["/-- root " <> ToString[rec["id"]] <> ": parity, base level, first level of its class -/\ntheorem TurtleUnbounded.root_data_" <>
-      ToString[rec["id"]] <> " : portParity cert " <> ToString[rec["id"]] <> " = " <> ToString[rec["Parity"]] <> " \:2227 cert.B = " <> ToString[B] <>
-      " \:2227 Rq " <> ToString[B] <> " " <> ToString[rec["Parity"]] <> " = " <> ToString[rec["m0"]] <> " := by\n  decide +kernel\n", {rec, recs}], "\n"],
+    StringRiffle[Table[With[{id = ToString[rec["id"]]}, StringJoin[
+      "/-- root ", id, ": parity, base level, first level of its class -/\ntheorem TurtleUnbounded.root_data_", id,
+      " : portParity cert ", id, " = ", ToString[rec["Parity"]], " \:2227 cert.B = ", ToString[B],
+      " \:2227 Rq ", ToString[B], " ", ToString[rec["Parity"]], " = ", ToString[rec["m0"]], " := by\n  decide +kernel\n\n",
+      "/-- root ", id, ": its type (acute, positively oriented) -/\ntheorem TurtleUnbounded.root_typ_", id,
+      " : portTyp cert ", id, " = ", typOf[rec], " := by\n  decide +kernel\n\n",
+      "/-- root ", id, ": the command index of its entry port is the position of an `S` in the program -/\ntheorem TurtleUnbounded.root_entry_", id,
+      " : entryIsS cert prog ", id, " = true := by\n  decide +kernel\n"]], {rec, recs}], "\n"],
     "\nend\n\n",
     "/-- **Axiom (Lemma 2 for ", certName, ", the exit property).**  For every level m \:2265 ", ToString[B], ", given H(m), the exit crossing of the\n",
     "last child of every pass family of parity m + 1, placed in the parent's standard supertile of level m + 1, leads to a rhomb\n",
@@ -483,33 +513,48 @@ tpUnboundedFinal[certName_String, B_Integer, recs_List] := Module[{one = Length[
     StringRiffle[thm /@ recs, "\n"],
     "\nend\n"]];
 
-Options[LeanTurtleUnbounded] = {"Name" -> Automatic, "SaveSource" -> True, "Timeout" -> 1800, "Perturb" -> None, "Roots" -> Automatic};
-(* Theorem U(1) for the roots of a certificate as one Lean theorem (`decide +kernel` for the checks; Mathlib).  "Perturb" -> {"a" | "b" |
-   "N0", rootId, d} or {"N", passId, d} as in LeanTurtleRecurrence: negative controls, Lean must reject.  Result: LeanCheckResult with
-   "Recurrence" (tpRecurrenceData), "Theorems" (the final theorem names) and, when saved, "SourceFile". *)
-LeanTurtleUnbounded[certFile_String?FileExistsQ, OptionsPattern[]] := Module[
-  {cert, sim, roots, recs, certName, data, src, name, res, file, pert = OptionValue["Perturb"], finals},
+(* the Lean source of Theorem U(1) for the roots of a certificate, without running Lean:
+   <|"Source", "Name", "Recurrence", "FinalTheorems", "Certificate"|>.  Options as LeanTurtleUnbounded. *)
+Options[tpUnboundedSource] = {"Name" -> Automatic, "Perturb" -> None, "Roots" -> Automatic};
+tpUnboundedSource[certFile_String?FileExistsQ, OptionsPattern[]] := Module[
+  {cert, sim, roots, recs, certName, data, src, name, pert = OptionValue["Perturb"], finals},
   cert = Import[certFile, "RawJSON"];
   sim = tpBaseSimulation[cert];
   roots = Replace[OptionValue["Roots"], Automatic :> cert["roots"]];
   recs = Select[tpRecurrenceData[cert, sim, roots], IntegerQ[#a] && IntegerQ[#b] &];
   If[recs === {}, Print["LeanTurtleUnbounded: no root with a closed recurrence"]; Return[$Failed]];
+  recs = Map[Append[#, "Typ" -> cert["ports"][ToString[#id]]["typ"]] &, recs];
   Which[
     MatchQ[pert, {"a" | "b", _Integer, _Integer}],
       recs = Map[If[#id == pert[[2]], Append[#, pert[[1]] -> #[pert[[1]]] + pert[[3]]], #] &, recs],
     MatchQ[pert, {"N0", _Integer, _Integer}],
       recs = Map[If[#id == pert[[2]], Append[#, "N" -> ReplacePart[#N, 1 -> #N[[1]] + pert[[3]]]], #] &, recs],
     MatchQ[pert, {"N", _Integer, _Integer}],
-      sim = Map[If[#id == pert[[2]], Append[#, "N" -> #N + pert[[3]]], #] &, sim]];
+      sim = Map[If[#id == pert[[2]], Append[#, "N" -> #N + pert[[3]]], #] &, sim],
+    (* wrong type of a root: the positive / negative orientation is flipped *)
+    MatchQ[pert, {"Typ", _Integer}],
+      recs = Map[If[#id == pert[[2]], Append[#, "Typ" -> {#Typ[[1]], -#Typ[[2]]}], #] &, recs]];
   certName = StringReplace[FileBaseName[certFile], Except[WordCharacter] -> "_"];
   data = tpLeanData[cert] <> "\n" <> tpO1LeanData[cert, sim] <> "\n" <> tpO6LeanData[recs];
   src = tpAssembleLean[{LeanTurtleSoundnessSource[], data, tpUnboundedFinal[certName, cert["B"], recs]}];
   name = OptionValue["Name"];
   If[!StringQ[name], name = "unbounded_" <> StringReplace[cert["prog"], Except[WordCharacter] -> "_"] <> "_verified"];
   finals = Table["TurtleUnbounded." <> certName <> If[Length[recs] == 1, "", "_root" <> ToString[r["id"]]], {r, recs}];
+  <|"Source" -> src, "Name" -> name, "Recurrence" -> recs, "FinalTheorems" -> finals, "Certificate" -> certFile|>];
+
+Options[LeanTurtleUnbounded] = {"Name" -> Automatic, "SaveSource" -> True, "Timeout" -> 1800, "Perturb" -> None, "Roots" -> Automatic};
+(* Theorem U(1) for the roots of a certificate as one Lean theorem (`decide +kernel` for the checks; Mathlib).  "Perturb" -> {"a" | "b" |
+   "N0", rootId, d} or {"N", passId, d} as in LeanTurtleRecurrence, or {"Typ", rootId} (the orientation of the root's type flipped):
+   negative controls, Lean must reject.  Result: LeanCheckResult with "Recurrence" (tpRecurrenceData and "Typ"), "FinalTheorems" (the
+   final theorem names) and, when saved, "SourceFile". *)
+LeanTurtleUnbounded[certFile_String?FileExistsQ, OptionsPattern[]] := Module[
+  {u, src, name, res, file, pert = OptionValue["Perturb"]},
+  u = tpUnboundedSource[certFile, "Name" -> OptionValue["Name"], "Perturb" -> pert, "Roots" -> OptionValue["Roots"]];
+  If[!AssociationQ[u], Return[u]];
+  src = u["Source"]; name = u["Name"];
   res = LeanCheck[src, "Mathlib" -> True, "FileName" -> name, "Timeout" -> OptionValue["Timeout"]];
   If[Head[res] =!= LeanCheckResult, Return[res]];
-  res = LeanCheckResult[Join[First[res], <|"Recurrence" -> recs, "FinalTheorems" -> finals, "Certificate" -> certFile|>]];
+  res = LeanCheckResult[Join[First[res], KeyTake[u, {"Recurrence", "FinalTheorems", "Certificate"}]]];
   If[TrueQ[OptionValue["SaveSource"]] && pert === None,
     file = FileNameJoin[{$LeanAssistDirectory, "lean", "turtle", name <> ".lean"}];
     If[FileExistsQ[file], DeleteFile[file]];

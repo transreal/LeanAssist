@@ -1596,12 +1596,24 @@ The finite obligations of a pass-substitution certificate are decided by Bool fu
    navigation table are the model's, its run is the model's trace), `checkO46_sound` / `root_recurrence`
    (O4 and O6 as propositions: the checker's length vectors are the model's lengths), and
    `model_H_all`: the checkers and Lemma 2 give H(m) for every m ≥ B.
-3. **Theorem U(1)**: `period_gt` (determinism: an injective crossing map that agrees with the turtle step
-   of X inside the owned rhombs has no repetition within the N crossings of a segment that ends with an
-   exit), `period_ge` (the same for states, by pigeonhole), `model_growth` (O4: N(r, m+2) ≥ N(r, m) + 1),
-   `root_recurrence_all` (O6 at every level by Cayley–Hamilton), and `TurtleSound.unbounded`: for a
-   certificate accepted by the checkers, the pass of a root is arbitrarily long and the orbit of its entry
-   crossing has no repetition within any given bound, in every isometric copy of the supertile.
+3. **Theorem U(1)**: `SCross` (S-crossings: the command index is the position of an `S` in the program),
+   `period_gt` (determinism: an injective crossing map that agrees with the turtle step of X on the
+   S-crossings into the owned rhombs has no repetition within the N crossings of a segment that starts at
+   an S-crossing and ends with an exit), `period_ge` (the same for states, by pigeonhole), `model_growth`
+   (O4: N(r, m+2) ≥ N(r, m) + 1), `root_recurrence_all` (O6 at every level by Cayley–Hamilton), and
+   `TurtleSound.unbounded`: for a certificate accepted by the checkers and a root whose entry port has the
+   command index of an `S` (`entryIsS`), at every level m ≥ B of the root's parity the pass of the root in
+   the standard supertile X is a segment of N(r, m) > (m − B) / 2 crossings that ends with an exit, and in
+   every isometric copy g X the orbit of the entry crossing under such a crossing map is the pass for
+   N(r, m) steps and has no repetition within N(r, m) crossings.
+
+   The agreement of the crossing map with the turtle step is required on S-crossings only.  In the first
+   version (2026-10-16) it was required on every crossing into an owned rhomb; together with injectivity
+   that hypothesis cannot hold (`agree_all_unsat`: the rhomb a crossing leads into does not depend on its
+   command index, and the step maps the indices −1 and −2 to the same crossing), so the period clause was
+   vacuous.  That version also stated the pass only at some level (for every M there is m with N > M).
+   Corrected on 2026-12-01.  That a crossing map with the required properties exists for the turtle of a
+   Penrose rhomb tiling is not proved here.
 
 ## Which fields of `PassSystem` are proved
 
@@ -1639,7 +1651,9 @@ all parts first), and then the data of a certificate and the final theorem
 `unbounded_<program>_verified.lean`, a complete file for `LeanCheckFile`).  Theorems carry qualified names
 so that the `#print axioms` lines that LeanAssist appends resolve.  The side conditions that the template
 checkers leave implicit (standard frames, parities 0/1, entry ports in the key range of the O1 table) are
-checked by `checkSide`.
+checked by `checkSide`.  Theorem U(1) also needs the entry port of each root to carry the command index of an
+`S` (`entryIsS`, decided in the generated file as `TurtleUnbounded.root_entry_<id>`), and the generated file
+states the type of each root (`TurtleUnbounded.root_typ_<id>`).
 -/
 
 section
@@ -4034,39 +4048,169 @@ end
 /-! ## Theorem U(1): determinism and the period -/
 
 section
-open TurtleSound
+open TurtleO2 TurtleO1 TurtleSound
 
-/-- the orbit of a crossing map F that agrees with the turtle step of X on crossings into rhombs owned
-by X follows the trace of the segment -/
-theorem TurtleSound.orbit_eq_trace {Cross : Type} [AddGroup Cross] (S : PassSystem Cross) {X : S.Tile}
-    {c e : Cross} {N : ℕ} (h : S.Seg X c N e) (F : Cross → Cross)
-    (hF : ∀ x, S.owned X (S.enters x) → F x = S.next X x) : ∀ k, k ≤ N → F^[k] c = S.trace X c k := by
+/-- **S-crossings.**  A crossing whose command index is the position of an `S` in the program: the crossings
+that an actual turtle makes.  The type `Crs` allows any integer as the command index, while the rhomb a
+crossing leads into (`enters`) does not depend on the index and the step `nextIn` only uses
+`(index.toNat + 1) % prog.length`.  Statements about the crossing map of a tiling are therefore restricted to
+S-crossings (see `TurtleSound.agree_all_unsat`). -/
+def TurtleSound.SCross (prog : List Cmd) (x : Crs) : Prop :=
+  ∃ i : ℕ, i < prog.length ∧ nth prog i = some Cmd.S ∧ x.2.2 = (i : ℤ)
+
+theorem TurtleSound.advance_SCross (prog : List Cmd) (q : QuadPt) :
+    ∀ (f e ci : ℕ) (r : Crs), advance prog q f e ci = some r → SCross prog r
+  | 0, e, ci, r, h => by simp [advance] at h
+  | f + 1, e, ci, r, h => by
+    simp only [advance] at h
+    split at h
+    · rename_i hS
+      have hpos : 0 < prog.length := by
+        cases hp : prog with
+        | nil => rw [hp] at hS; simp [nth] at hS
+        | cons a l => simp
+      obtain rfl := Option.some.inj h
+      exact ⟨ci % prog.length, Nat.mod_lt _ hpos, hS, rfl⟩
+    · exact advance_SCross prog q f _ _ r h
+    · exact advance_SCross prog q f _ _ r h
+    · cases h
+
+/-- the turtle step maps S-crossings to S-crossings -/
+theorem TurtleSound.nextIn_SCross (prog : List Cmd) (qs : List QuadPt) (x : Crs) (hx : SCross prog x) :
+    SCross prog (nextIn prog qs x) := by
+  unfold nextIn
+  split
+  · rename_i q eb _
+    cases h : advance prog q prog.length ((eb + 2) % 4) (x.2.2.toNat + 1) with
+    | none => exact hx
+    | some r => exact advance_SCross prog q _ _ _ r h
+  · exact hx
+
+theorem TurtleSound.trace_SCross (c : Cert) (prog : List Cmd) (o1 : List O1Pass)
+    (X : (turtleSystem c prog o1).Tile) (x : Crs) (hx : SCross prog x) :
+    ∀ k, SCross prog ((turtleSystem c prog o1).trace X x k)
+  | 0 => hx
+  | k + 1 => nextIn_SCross prog (quadsOf X) _ (trace_SCross c prog o1 X x hx k)
+
+/-- an isometry does not change the command index -/
+theorem TurtleSound.actC_SCross (c : Cert) (prog : List Cmd) (o1 : List O1Pass) (g : (turtleSystem c prog o1).Iso)
+    (x : Crs) (hx : SCross prog x) : SCross prog ((turtleSystem c prog o1).actC g x) := hx
+
+/-- the type of a family in the model is that of its entry port (by definition) -/
+theorem TurtleSound.typ_eq (c : Cert) (prog : List Cmd) (o1 : List O1Pass) (π : (turtleSystem c prog o1).Fam) :
+    (turtleSystem c prog o1).typ π = portTyp c π.1 := rfl
+
+/-- side condition of Theorem U(1): the entry port `pid` has the command index of an `S` of the program
+(the checkers do not need it; decided in the generated file for every root) -/
+def TurtleSound.entryIsS (c : Cert) (prog : List Cmd) (pid : ℕ) : Bool :=
+  match findPortC c pid with
+  | some p => decide (p.ref.i < prog.length) && decide (nth prog p.ref.i = some Cmd.S)
+  | none => false
+
+theorem TurtleSound.entryIsS_sound (c : Cert) (prog : List Cmd) (pid : ℕ) (h : entryIsS c prog pid = true)
+    (q m : ℕ) : SCross prog (portCQ c q pid m) := by
+  unfold entryIsS at h
+  cases hp : findPortC c pid with
+  | none => rw [hp] at h; cases h
+  | some p =>
+    rw [hp] at h
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+    refine ⟨p.ref.i, h.1, h.2, ?_⟩
+    unfold portCQ
+    rw [hp]
+    rfl
+
+/-- the step from a crossing whose far rhomb is found -/
+theorem TurtleSound.nextIn_of_find (prog : List Cmd) (qs : List QuadPt) (a b : Pt) (i : ℤ) (q : QuadPt) (eb : ℕ)
+    (h : findEdge qs b a = some (q, eb)) :
+    nextIn prog qs (a, b, i) = (advance prog q prog.length ((eb + 2) % 4) (i.toNat + 1)).getD (a, b, i) := by
+  show (match findEdge qs b a with
+    | some (q, eb) => (advance prog q prog.length ((eb + 2) % 4) (i.toNat + 1)).getD (a, b, i)
+    | none => (a, b, i)) = _
+  rw [h]
+
+/-- when command 1 is an `S`, the turtle that starts with command 1 crosses the heading edge at once -/
+theorem TurtleSound.advance_first (prog : List Cmd) (q : QuadPt) (f e : ℕ)
+    (hS : nth prog (1 % prog.length) = some Cmd.S) :
+    advance prog q (f + 1) e 1 = some (getQ q e, getQ q (e + 1), ((1 % prog.length : ℕ) : ℤ)) := by
+  simp only [advance, hS]
+
+/-- **Why the agreement with the turtle step is required on S-crossings only.**  Let `x` be a crossing into a
+rhomb owned by the tile `X` (command 1 of the program being an `S`).  No injective map `F` agrees with the
+turtle step `next X` on *every* crossing into a rhomb owned by `X`: the crossings (a, b, −1) and (a, b, −2)
+with the edge of `x` lead into the same owned rhomb and have the same image under `next X` (`Int.toNat`).
+A theorem that assumes such an `F` is vacuous; the first version of `TurtleSound.unbounded` (2026-10-16) did. -/
+theorem TurtleSound.agree_all_unsat (c : Cert) (prog : List Cmd) (o1 : List O1Pass)
+    (hS : nth prog (1 % prog.length) = some Cmd.S)
+    (X : (turtleSystem c prog o1).Tile) (x : Crs)
+    (hx : (turtleSystem c prog o1).owned X ((turtleSystem c prog o1).enters x))
+    (F : Crs → Crs) (hinj : Function.Injective F)
+    (hF : ∀ y, (turtleSystem c prog o1).owned X ((turtleSystem c prog o1).enters y) →
+      F y = (turtleSystem c prog o1).next X y) : False := by
+  obtain ⟨q, hq, e, he, h1, h2⟩ := hx
+  obtain ⟨q', e', hfind⟩ := findEdge_isSome (quadsOf X) x.2.1 x.1 q hq e he h1 h2
+  have hlen : ∃ f, prog.length = f + 1 := by
+    cases hp : prog with
+    | nil => rw [hp] at hS; simp [nth] at hS
+    | cons a l => exact ⟨l.length, rfl⟩
+  obtain ⟨f, hf⟩ := hlen
+  have ha := advance_first prog q' f ((e' + 2) % 4) hS
+  rw [← hf] at ha
+  have hn : ∀ i : ℤ, i.toNat = 0 → nextIn prog (quadsOf X) (x.1, x.2.1, i) =
+      (getQ q' ((e' + 2) % 4), getQ q' ((e' + 2) % 4 + 1), ((1 % prog.length : ℕ) : ℤ)) := by
+    intro i hi
+    rw [nextIn_of_find prog (quadsOf X) x.1 x.2.1 i q' e' hfind, hi]
+    show (advance prog q' prog.length ((e' + 2) % 4) 1).getD (x.1, x.2.1, i) = _
+    simp only [ha, Option.getD_some]
+  have hown : ∀ i : ℤ, (turtleSystem c prog o1).owned X ((turtleSystem c prog o1).enters (x.1, x.2.1, i)) :=
+    fun _ => ⟨q, hq, e, he, h1, h2⟩
+  have e1 : F (x.1, x.2.1, -1) = F (x.1, x.2.1, -2) := by
+    rw [hF _ (hown (-1)), hF _ (hown (-2))]
+    show nextIn prog (quadsOf X) (x.1, x.2.1, -1) = nextIn prog (quadsOf X) (x.1, x.2.1, -2)
+    rw [hn (-1) rfl, hn (-2) rfl]
+  have e2 : ((x.1, x.2.1, (-1 : ℤ)) : Crs) = (x.1, x.2.1, (-2 : ℤ)) := hinj e1
+  have e3 : (-1 : ℤ) = -2 := congrArg (fun y : Crs => y.2.2) e2
+  exact absurd e3 (by decide)
+
+/-- the orbit of a crossing map F that agrees with the turtle step of X on the S-crossings into rhombs owned
+by X follows the trace of a segment that starts at an S-crossing -/
+theorem TurtleSound.orbit_eq_trace (c : Cert) (prog : List Cmd) (o1 : List O1Pass)
+    {X : (turtleSystem c prog o1).Tile} {x e : Crs} {N : ℕ} (h : (turtleSystem c prog o1).Seg X x N e)
+    (hx : SCross prog x) (F : Crs → Crs)
+    (hF : ∀ y, SCross prog y → (turtleSystem c prog o1).owned X ((turtleSystem c prog o1).enters y) →
+      F y = (turtleSystem c prog o1).next X y) :
+    ∀ k, k ≤ N → F^[k] x = (turtleSystem c prog o1).trace X x k := by
   intro k
   induction k with
   | zero => intro _; rfl
   | succ k ih =>
     intro hk
-    rw [Function.iterate_succ_apply', ih (by omega), hF _ (h.inside k (by omega))]
+    rw [Function.iterate_succ_apply', ih (by omega),
+      hF _ (trace_SCross c prog o1 X x hx k) (h.inside k (by omega))]
     rfl
 
-/-- **Theorem U(1), determinism ⇒ period.**  Let a segment of N crossings in X end with an exit.  For every
-injective crossing map F (the turtle of a tiling: the step map on states is a bijection) that agrees with
-the turtle step of X on crossings into rhombs owned by X, any repetition F^[i] c = F^[j] c, i < j, of the
-orbit of c is more than N crossings (S-moves) apart: the orbit is infinite or its period exceeds N S-moves,
-i.e. N / (S-moves per cycle) ≥ N / |P| cycles. -/
-theorem TurtleSound.period_gt {Cross : Type} [AddGroup Cross] (S : PassSystem Cross) {X : S.Tile}
-    {c e : Cross} {N : ℕ} (h : S.Seg X c N e) (hout : ¬ S.owned X (S.enters e)) (F : Cross → Cross)
-    (hinj : Function.Injective F) (hF : ∀ x, S.owned X (S.enters x) → F x = S.next X x) :
-    ∀ i j, i < j → F^[i] c = F^[j] c → N < j - i := by
+/-- **Theorem U(1), determinism ⇒ period.**  Let a segment of N crossings in X start at an S-crossing x and
+end with an exit.  For every injective crossing map F (the turtle of a tiling: the step map on states is a
+bijection) that agrees with the turtle step of X on the S-crossings into rhombs owned by X, any repetition
+F^[i] x = F^[j] x, i < j, of the orbit of x is more than N crossings (S-moves) apart: the orbit is infinite or
+its period exceeds N S-moves, i.e. N / (S-moves per cycle) ≥ N / |P| cycles. -/
+theorem TurtleSound.period_gt (c : Cert) (prog : List Cmd) (o1 : List O1Pass)
+    {X : (turtleSystem c prog o1).Tile} {x e : Crs} {N : ℕ} (h : (turtleSystem c prog o1).Seg X x N e)
+    (hout : ¬ (turtleSystem c prog o1).owned X ((turtleSystem c prog o1).enters e))
+    (hx : SCross prog x) (F : Crs → Crs) (hinj : Function.Injective F)
+    (hF : ∀ y, SCross prog y → (turtleSystem c prog o1).owned X ((turtleSystem c prog o1).enters y) →
+      F y = (turtleSystem c prog o1).next X y) :
+    ∀ i j, i < j → F^[i] x = F^[j] x → N < j - i := by
   intro i j hij heq
-  have h1 : F^[j] c = F^[i] (F^[j - i] c) := by
+  have h1 : F^[j] x = F^[i] (F^[j - i] x) := by
     rw [← Function.iterate_add_apply, show i + (j - i) = j by omega]
   rw [h1] at heq
-  have h2 : c = F^[j - i] c := (hinj.iterate i) heq
+  have h2 : x = F^[j - i] x := (hinj.iterate i) heq
   by_contra hN
-  have hd := PassInduction.distinct S h hout 0 (j - i) (by omega) (by omega)
+  have hd := PassInduction.distinct (turtleSystem c prog o1) h hout 0 (j - i) (by omega) (by omega)
   apply hd
-  rw [← orbit_eq_trace S h F hF 0 (by omega), ← orbit_eq_trace S h F hF (j - i) (by omega)]
+  rw [← orbit_eq_trace c prog o1 h hx F hF 0 (by omega),
+    ← orbit_eq_trace c prog o1 h hx F hF (j - i) (by omega)]
   exact h2
 
 /-- the same for states: if the states at N + 1 times are pairwise distinct, every period of a periodic
@@ -4101,27 +4245,41 @@ section
 open TurtleO2 TurtleO1 TurtleO46 TurtleSound
 
 /-- **Theorem U(1) for a certificate accepted by the checkers.**  Under Lemma 2 (`ExitProperty`), for
-every root r of `o6` and every M there is a level m such that the root's pass in the standard level-m
-supertile X (and in every isometric copy g X) is a segment of more than M crossings, ending with an exit;
-every injective crossing map F that agrees with the turtle step of g X on crossings into rhombs owned by
-g X has no repetition within M crossings on the orbit of the entry crossing. -/
+every root r of `o6` whose entry port has the command index of an `S` (`entryIsS`), and for every level
+m ≥ B of the parity of the root: the root's pass in the standard level-m supertile X is a segment of
+N(r, m) > (m − B) / 2 crossings that starts at an S-crossing and ends with an exit; and in every isometric
+copy g X, for every injective crossing map F that agrees with the turtle step of g X on the S-crossings into
+rhombs owned by g X, the orbit of the entry crossing under F is the pass for N(r, m) steps and has no
+repetition within N(r, m) crossings (the orbit is infinite or its period exceeds N(r, m) S-moves).
+
+The agreement is required on S-crossings only: required on every crossing it could not hold
+(`agree_all_unsat`), and the statement would be vacuous.  That an injective F with this property exists for
+the turtle of a Penrose rhomb tiling is not proved here (it needs the facts (F1)–(F3) on the tilings). -/
 theorem TurtleSound.unbounded (c : Cert) (prog : List Cmd) (o1 : List O1Pass) (o6 : List O6Root)
     (hc : checkCertificate c = true) (h1 : checkO1 c prog o1 = true) (h46 : checkO46 c o1 o6 = true)
-    (hside : checkSide c o1 = true) (hL2 : ExitProperty c prog o1) (r : O6Root) (hr : r ∈ o6) :
-    ∃ ρ : (turtleSystem c prog o1).Fam, ρ.1 = r.id ∧ ∀ M : ℕ, ∃ m, c.B ≤ m ∧
-      M < (turtleSystem c prog o1).N ρ m ∧
+    (hside : checkSide c o1 = true) (hL2 : ExitProperty c prog o1) (r : O6Root) (hr : r ∈ o6)
+    (hentry : entryIsS c prog r.id = true) :
+    ∃ ρ : (turtleSystem c prog o1).Fam, ρ.1 = r.id ∧ ∀ m : ℕ, c.B ≤ m → m % 2 = portParity c r.id →
+      (m - c.B) / 2 < (turtleSystem c prog o1).N ρ m ∧
+      SCross prog ((turtleSystem c prog o1).portIn ρ m) ∧
       (turtleSystem c prog o1).Seg ((turtleSystem c prog o1).std ((turtleSystem c prog o1).typ ρ) m)
         ((turtleSystem c prog o1).portIn ρ m) ((turtleSystem c prog o1).N ρ m) ((turtleSystem c prog o1).portOut ρ m) ∧
       ¬ (turtleSystem c prog o1).owned ((turtleSystem c prog o1).std ((turtleSystem c prog o1).typ ρ) m)
         ((turtleSystem c prog o1).enters ((turtleSystem c prog o1).portOut ρ m)) ∧
       ∀ (g : (turtleSystem c prog o1).Iso) (F : Crs → Crs), Function.Injective F →
-        (∀ x, (turtleSystem c prog o1).owned
+        (∀ x, SCross prog x → (turtleSystem c prog o1).owned
             ((turtleSystem c prog o1).actT g ((turtleSystem c prog o1).std ((turtleSystem c prog o1).typ ρ) m))
             ((turtleSystem c prog o1).enters x) →
           F x = (turtleSystem c prog o1).next
             ((turtleSystem c prog o1).actT g ((turtleSystem c prog o1).std ((turtleSystem c prog o1).typ ρ) m)) x) →
+        (∀ k, k ≤ (turtleSystem c prog o1).N ρ m →
+          F^[k] ((turtleSystem c prog o1).actC g ((turtleSystem c prog o1).portIn ρ m)) =
+            (turtleSystem c prog o1).trace
+              ((turtleSystem c prog o1).actT g ((turtleSystem c prog o1).std ((turtleSystem c prog o1).typ ρ) m))
+              ((turtleSystem c prog o1).actC g ((turtleSystem c prog o1).portIn ρ m)) k) ∧
         ∀ i j, i < j → F^[i] ((turtleSystem c prog o1).actC g ((turtleSystem c prog o1).portIn ρ m)) =
-          F^[j] ((turtleSystem c prog o1).actC g ((turtleSystem c prog o1).portIn ρ m)) → M < j - i := by
+          F^[j] ((turtleSystem c prog o1).actC g ((turtleSystem c prog o1).portIn ρ m)) →
+          (turtleSystem c prog o1).N ρ m < j - i := by
   have hH := model_H_all c prog o1 hc h1 hside hL2
   obtain ⟨ix, hix, -, -, h3, -⟩ := checkCertificate_sound c hc
   obtain ⟨ix', hix', hroots⟩ := checkO46_sound c o1 o6 h46
@@ -4157,32 +4315,38 @@ theorem TurtleSound.unbounded (c : Cert) (prog : List Cmd) (o1 : List O1Pass) (o
       rw [hparρ, Rq_mod c.B R.q R.hq2])).1
     rw [← NId_fam c prog o1 ρ] at this
     exact this
-  refine ⟨ρ, rfl, fun M => ⟨Rq c.B R.q + 2 * M, by have := Rq_ge c.B R.q; omega, ?_⟩⟩
-  have hmB : c.B ≤ Rq c.B R.q + 2 * M := by have := Rq_ge c.B R.q; omega
-  have hparm : (turtleSystem c prog o1).parity ρ = (Rq c.B R.q + 2 * M) % 2 := by
+  refine ⟨ρ, rfl, fun m hmB hmpar => ?_⟩
+  rw [hparρ] at hmpar
+  -- m = R(q) + 2 s with s = (m − R(q)) / 2 ≥ (m − B) / 2
+  have hRq : Rq c.B R.q = if c.B % 2 = R.q then c.B else c.B + 1 := Rq_eq c.B R.q
+  have hq2 := R.hq2
+  have hms : Rq c.B R.q + 2 * ((m - Rq c.B R.q) / 2) = m := by
+    rw [hRq]; split_ifs <;> omega
+  have hsB : (m - c.B) / 2 ≤ (m - Rq c.B R.q) / 2 := by
+    rw [hRq]; split_ifs <;> omega
+  have hparm : (turtleSystem c prog o1).parity ρ = m % 2 := by
     show portParity c r.id = _
-    rw [hparρ]; have := Rq_mod c.B R.q R.hq2; omega
-  obtain ⟨-, hseg, hout⟩ := hH _ hmB ρ hparm
-  refine ⟨?_, hseg, hout, ?_⟩
-  · rw [← NId_fam c prog o1 ρ]
-    have := hgrow M
-    show M < NId c o1 r.id (Rq c.B R.q + 2 * M)
+    rw [hparρ, hmpar]
+  obtain ⟨-, hseg, hout⟩ := hH m hmB ρ hparm
+  have hN : (m - c.B) / 2 < (turtleSystem c prog o1).N ρ m := by
+    rw [← NId_fam c prog o1 ρ]
+    have := hgrow ((m - Rq c.B R.q) / 2)
+    rw [hms] at this
+    show (m - c.B) / 2 < NId c o1 r.id m
     omega
-  · intro g F hinj hF i j hij heq
-    have hseg' := PassSystem.Seg.act (turtleSystem c prog o1) g hseg
-    have hout' : ¬ (turtleSystem c prog o1).owned ((turtleSystem c prog o1).actT g
-        ((turtleSystem c prog o1).std ((turtleSystem c prog o1).typ ρ) (Rq c.B R.q + 2 * M)))
-        ((turtleSystem c prog o1).enters ((turtleSystem c prog o1).actC g
-          ((turtleSystem c prog o1).portOut ρ (Rq c.B R.q + 2 * M)))) := by
-      rw [(turtleSystem c prog o1).enters_act, (turtleSystem c prog o1).owned_act]
-      exact hout
-    have hgap := period_gt (turtleSystem c prog o1) hseg' hout' F hinj hF i j hij heq
-    have hN : M < (turtleSystem c prog o1).N ρ (Rq c.B R.q + 2 * M) := by
-      rw [← NId_fam c prog o1 ρ]
-      have := hgrow M
-      show M < NId c o1 r.id (Rq c.B R.q + 2 * M)
-      omega
-    omega
+  have hx : SCross prog ((turtleSystem c prog o1).portIn ρ m) :=
+    entryIsS_sound c prog r.id hentry (portParity c r.id) m
+  refine ⟨hN, hx, hseg, hout, ?_⟩
+  intro g F hinj hF
+  have hseg' := PassSystem.Seg.act (turtleSystem c prog o1) g hseg
+  have hout' : ¬ (turtleSystem c prog o1).owned ((turtleSystem c prog o1).actT g
+      ((turtleSystem c prog o1).std ((turtleSystem c prog o1).typ ρ) m))
+      ((turtleSystem c prog o1).enters ((turtleSystem c prog o1).actC g
+        ((turtleSystem c prog o1).portOut ρ m))) := by
+    rw [(turtleSystem c prog o1).enters_act, (turtleSystem c prog o1).owned_act]
+    exact hout
+  have hx' := actC_SCross c prog o1 g _ hx
+  exact ⟨orbit_eq_trace c prog o1 hseg' hx' F hF, period_gt c prog o1 hseg' hout' hx' F hinj hF⟩
 
 end
 
@@ -4622,6 +4786,14 @@ theorem TurtleUnbounded.checkSide_ok : checkSide cert o1Data = true := by decide
 theorem TurtleUnbounded.root_data_4 : portParity cert 4 = 1 ∧ cert.B = 6 ∧ Rq 6 1 = 7 := by
   decide +kernel
 
+/-- root 4: its type (acute, positively oriented) -/
+theorem TurtleUnbounded.root_typ_4 : portTyp cert 4 = (false, true) := by
+  decide +kernel
+
+/-- root 4: the command index of its entry port is the position of an `S` in the program -/
+theorem TurtleUnbounded.root_entry_4 : entryIsS cert prog 4 = true := by
+  decide +kernel
+
 end
 
 /-- **Axiom (Lemma 2 for cert2_SSSR_1p_1, the exit property).**  For every level m ≥ 6, given H(m), the exit crossing of the
@@ -4634,27 +4806,35 @@ axiom TurtleGeom.exitProperty_cert2_SSSR_1p_1 : TurtleSound.ExitProperty cert pr
 section
 open TurtleO2 TurtleO1 TurtleO46 TurtleSound
 
-/-- **Theorem U(1), certificate cert2_SSSR_1p_1, root 4** (parity 1, first level 7).  In the model `turtleSystem cert prog o1Data`
-(points of Z[ζ], supertiles σ^m of the standard triangles, owned rhombs, the turtle step): the root's pass has N(7) = 202 S-moves and N(m+2) = 4 N(m) + 66 at every level m ≥ 7 of its parity
-class (checked for dim M + 3 = 33 steps, extended by Cayley–Hamilton); for every M there is a level m at which the pass, in the
-standard supertile X and in every isometric copy g X, has more than M S-moves inside the owned rhombs and ends with an exit; for every
-injective crossing map F that agrees with the turtle step of g X on crossings into its owned rhombs, the orbit of the entry crossing
-has no repetition within M crossings (the orbit is infinite or its period exceeds M S-moves). -/
+/-- **Theorem U(1), certificate cert2_SSSR_1p_1, root 4** (parity 1, first level 7, type (false, true) = (acute, positively oriented)).
+In the model `turtleSystem cert prog o1Data` (points of Z[ζ], supertiles σ^m of the standard triangles, owned rhombs, the turtle step):
+the root's pass has N(7) = 202 S-moves and N(m+2) = 4 N(m) + 66 at every level m ≥ 7 of its parity class
+(checked for dim M + 3 = 33 steps, extended by Cayley–Hamilton).  For every level m = 7 + 2 s, with X the standard supertile of
+that type and level: N(m) > s; the entry crossing is an S-crossing; the crossings number 0, …, N(m) − 1 of the pass lead into rhombs
+owned by X and the N(m)-th is the exit port, which leads to a rhomb not owned by X; and for every isometry g and every injective
+crossing map F that agrees with the turtle step of g X on the S-crossings into rhombs owned by g X, the orbit of the entry crossing
+under F is the pass for N(m) steps and has no repetition within N(m) crossings (the orbit is infinite or its period exceeds N(m)
+S-moves).  That such an F exists for the turtle of a Penrose rhomb tiling is not part of this theorem. -/
 theorem TurtleUnbounded.cert2_SSSR_1p_1 :
     ∃ ρ : (turtleSystem cert prog o1Data).Fam, ρ.1 = 4 ∧
+      (turtleSystem cert prog o1Data).typ ρ = (false, true) ∧
       (turtleSystem cert prog o1Data).N ρ 7 = 202 ∧
       (∀ s, (((turtleSystem cert prog o1Data).N ρ (7 + 2 * s + 2) : ℕ) : ℤ) = 4 * (((turtleSystem cert prog o1Data).N ρ (7 + 2 * s) : ℕ) : ℤ) + 66) ∧
-      ∀ M : ℕ, ∃ m, 6 ≤ m ∧ M < (turtleSystem cert prog o1Data).N ρ m ∧
-        (turtleSystem cert prog o1Data).Seg ((turtleSystem cert prog o1Data).std ((turtleSystem cert prog o1Data).typ ρ) m) ((turtleSystem cert prog o1Data).portIn ρ m) ((turtleSystem cert prog o1Data).N ρ m) ((turtleSystem cert prog o1Data).portOut ρ m) ∧
-        ¬ (turtleSystem cert prog o1Data).owned ((turtleSystem cert prog o1Data).std ((turtleSystem cert prog o1Data).typ ρ) m) ((turtleSystem cert prog o1Data).enters ((turtleSystem cert prog o1Data).portOut ρ m)) ∧
+      ∀ s : ℕ,
+        s < ((turtleSystem cert prog o1Data).N ρ (7 + 2 * s)) ∧
+        SCross prog ((turtleSystem cert prog o1Data).portIn ρ (7 + 2 * s)) ∧
+        (turtleSystem cert prog o1Data).Seg ((turtleSystem cert prog o1Data).std (false, true) (7 + 2 * s)) ((turtleSystem cert prog o1Data).portIn ρ (7 + 2 * s)) ((turtleSystem cert prog o1Data).N ρ (7 + 2 * s)) ((turtleSystem cert prog o1Data).portOut ρ (7 + 2 * s)) ∧
+        ¬ (turtleSystem cert prog o1Data).owned ((turtleSystem cert prog o1Data).std (false, true) (7 + 2 * s)) ((turtleSystem cert prog o1Data).enters ((turtleSystem cert prog o1Data).portOut ρ (7 + 2 * s))) ∧
         ∀ (g : (turtleSystem cert prog o1Data).Iso) (F : Crs → Crs), Function.Injective F →
-          (∀ x, (turtleSystem cert prog o1Data).owned ((turtleSystem cert prog o1Data).actT g ((turtleSystem cert prog o1Data).std ((turtleSystem cert prog o1Data).typ ρ) m)) ((turtleSystem cert prog o1Data).enters x) →
-            F x = (turtleSystem cert prog o1Data).next ((turtleSystem cert prog o1Data).actT g ((turtleSystem cert prog o1Data).std ((turtleSystem cert prog o1Data).typ ρ) m)) x) →
-          ∀ i j, i < j → F^[i] ((turtleSystem cert prog o1Data).actC g ((turtleSystem cert prog o1Data).portIn ρ m)) = F^[j] ((turtleSystem cert prog o1Data).actC g ((turtleSystem cert prog o1Data).portIn ρ m)) → M < j - i := by
+          (∀ x, SCross prog x → (turtleSystem cert prog o1Data).owned ((turtleSystem cert prog o1Data).actT g ((turtleSystem cert prog o1Data).std (false, true) (7 + 2 * s))) ((turtleSystem cert prog o1Data).enters x) →
+            F x = (turtleSystem cert prog o1Data).next ((turtleSystem cert prog o1Data).actT g ((turtleSystem cert prog o1Data).std (false, true) (7 + 2 * s))) x) →
+          (∀ k, k ≤ ((turtleSystem cert prog o1Data).N ρ (7 + 2 * s)) →
+            F^[k] ((turtleSystem cert prog o1Data).actC g ((turtleSystem cert prog o1Data).portIn ρ (7 + 2 * s))) = (turtleSystem cert prog o1Data).trace ((turtleSystem cert prog o1Data).actT g ((turtleSystem cert prog o1Data).std (false, true) (7 + 2 * s))) ((turtleSystem cert prog o1Data).actC g ((turtleSystem cert prog o1Data).portIn ρ (7 + 2 * s))) k) ∧
+          ∀ i j, i < j → F^[i] ((turtleSystem cert prog o1Data).actC g ((turtleSystem cert prog o1Data).portIn ρ (7 + 2 * s))) = F^[j] ((turtleSystem cert prog o1Data).actC g ((turtleSystem cert prog o1Data).portIn ρ (7 + 2 * s))) → ((turtleSystem cert prog o1Data).N ρ (7 + 2 * s)) < j - i := by
   have hr : (⟨4, 4, 66, 202⟩ : O6Root) ∈ o6Data := by simp [o6Data]
   obtain ⟨ρ, hρ, hU⟩ := unbounded cert prog o1Data o6Data TurtleUnbounded.checkCertificate_ok
     TurtleUnbounded.checkO1_ok TurtleUnbounded.checkO46_ok TurtleUnbounded.checkSide_ok
-    TurtleGeom.exitProperty_cert2_SSSR_1p_1 _ hr
+    TurtleGeom.exitProperty_cert2_SSSR_1p_1 _ hr TurtleUnbounded.root_entry_4
   obtain ⟨hN0, -⟩ := root_recurrence cert o1Data o6Data TurtleUnbounded.checkCertificate_ok
     TurtleUnbounded.checkO46_ok _ hr
   have hrec := root_recurrence_all cert o1Data o6Data TurtleUnbounded.checkCertificate_ok
@@ -4662,13 +4842,18 @@ theorem TurtleUnbounded.cert2_SSSR_1p_1 :
   obtain ⟨hpar, hB, hR⟩ := TurtleUnbounded.root_data_4
   simp only at hρ hN0 hrec
   rw [hpar, hB, hR] at hN0 hrec
-  refine ⟨ρ, hρ, ?_, ?_, fun M => ?_⟩
+  have htyp : (turtleSystem cert prog o1Data).typ ρ = (false, true) := by
+    rw [typ_eq, hρ]
+    exact TurtleUnbounded.root_typ_4
+  refine ⟨ρ, hρ, htyp, ?_, ?_, fun s => ?_⟩
   · rw [← NId_fam cert prog o1Data ρ, hρ]
     exact hN0
   · intro s
     rw [← NId_fam cert prog o1Data ρ, ← NId_fam cert prog o1Data ρ, hρ]
     exact hrec s
-  · obtain ⟨m, hm, h⟩ := hU M
-    exact ⟨m, by rw [← hB]; exact hm, h⟩
+  · obtain ⟨hlen, hx, hseg, hout, hF⟩ := hU (7 + 2 * s) (by rw [hB]; omega)
+      (by show (7 + 2 * s) % 2 = portParity cert 4; rw [hpar]; omega)
+    rw [htyp] at hseg hout hF
+    exact ⟨by rw [hB] at hlen; omega, hx, hseg, hout, hF⟩
 
 end
