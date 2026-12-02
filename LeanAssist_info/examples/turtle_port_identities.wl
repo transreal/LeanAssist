@@ -425,7 +425,11 @@ tpLeanInt[n_Integer] := If[n < 0, "(" <> ToString[n] <> ")", ToString[n]];
    step on S-crossings only (crossings whose command index is the position of an S): required on every crossing into an owned
    rhomb, as in the first version (2026-10-16), the hypothesis cannot hold together with the injectivity of F
    (TurtleSound.agree_all_unsat) and the clause was vacuous.  The first version also stated the pass only for some level m
-   (for every M there is m with N(m) > M) and did not state the type. *)
+   (for every M there is m with N(m) > M) and did not state the type.
+   Last clause (2026-12-01): the same for the crossing map of the turtle of a tiling, TurtleSound.turtleMap prog Q, for every
+   set Q of rhombs with pairwise distinct directed edges that contains the rhombs owned by g X.  It is the clause for F applied
+   to that map, which is injective and agrees with the turtle step (turtleMap_injective, turtleMap_eq_next): the hypotheses on
+   F can be met, and no crossing map is assumed in this clause. *)
 tpLeanBool[b_] := If[TrueQ[b], "true", "false"];
 tpUnboundedFinal[certName_String, B_Integer, recs_List] := Module[{one = Length[recs] == 1, thm, typOf},
   typOf[rec_] := "(" <> tpLeanBool[rec["Typ"][[1]] == 0] <> ", " <> tpLeanBool[rec["Typ"][[2]] > 0] <> ")";
@@ -442,10 +446,13 @@ tpUnboundedFinal[certName_String, B_Integer, recs_List] := Module[{one = Length[
       "the root's pass has N(", m0, ") = ", ToString[First[rec["N"]]], " S-moves and N(m+2) = ", ToString[rec["a"]], " N(m) + ", ToString[rec["b"]], " at every level m \:2265 ", m0, " of its parity class\n",
       "(checked for dim M + 3 = ", ToString[rec["Steps"]], " steps, extended by Cayley\:2013Hamilton).  For every level m = ", m0, " + 2 s, with X the standard supertile of\n",
       "that type and level: N(m) > s; the entry crossing is an S-crossing; the crossings number 0, \:2026, N(m) \:2212 1 of the pass lead into rhombs\n",
-      "owned by X and the N(m)-th is the exit port, which leads to a rhomb not owned by X; and for every isometry g and every injective\n",
+      "owned by X and the N(m)-th is the exit port, which leads to a rhomb not owned by X; for every isometry g and every injective\n",
       "crossing map F that agrees with the turtle step of g X on the S-crossings into rhombs owned by g X, the orbit of the entry crossing\n",
       "under F is the pass for N(m) steps and has no repetition within N(m) crossings (the orbit is infinite or its period exceeds N(m)\n",
-      "S-moves).  That such an F exists for the turtle of a Penrose rhomb tiling is not part of this theorem. -/\n",
+      "S-moves); and, as a case of it, for every isometry g and every set Q of rhombs with pairwise distinct directed edges (the rhombs of\n",
+      "a tiling) that contains the rhombs owned by g X, the same holds for the crossing map of the turtle of Q (`TurtleSound.turtleMap`,\n",
+      "which is injective and agrees with the turtle step of g X: `turtleMap_injective`, `turtleMap_eq_next`).  That the rhombs of a\n",
+      "Penrose rhomb tiling are such a set and contain copies of the supertiles of every level is classical and not part of this theorem. -/\n",
       "theorem ", name, " :\n",
       "    \:2203 \:03c1 : ", S, ".Fam, \:03c1.1 = ", id, " \:2227\n",
       "      ", S, ".typ \:03c1 = ", ty, " \:2227\n",
@@ -456,12 +463,16 @@ tpUnboundedFinal[certName_String, B_Integer, recs_List] := Module[{one = Length[
       "        SCross prog ", c, " \:2227\n",
       "        ", S, ".Seg ", X, " ", c, " ", n, " (", S, ".portOut \:03c1 ", m, ") \:2227\n",
       "        \:00ac ", S, ".owned ", X, " (", S, ".enters (", S, ".portOut \:03c1 ", m, ")) \:2227\n",
-      "        \:2200 (g : ", S, ".Iso) (F : Crs \:2192 Crs), Function.Injective F \:2192\n",
+      "        (\:2200 (g : ", S, ".Iso) (F : Crs \:2192 Crs), Function.Injective F \:2192\n",
       "          (\:2200 x, SCross prog x \:2192 ", S, ".owned (", S, ".actT g ", X, ") (", S, ".enters x) \:2192\n",
       "            F x = ", S, ".next (", S, ".actT g ", X, ") x) \:2192\n",
       "          (\:2200 k, k \:2264 ", n, " \:2192\n",
       "            F^[k] (", S, ".actC g ", c, ") = ", S, ".trace (", S, ".actT g ", X, ") (", S, ".actC g ", c, ") k) \:2227\n",
-      "          \:2200 i j, i < j \:2192 F^[i] (", S, ".actC g ", c, ") = F^[j] (", S, ".actC g ", c, ") \:2192 ", n, " < j - i := by\n",
+      "          \:2200 i j, i < j \:2192 F^[i] (", S, ".actC g ", c, ") = F^[j] (", S, ".actC g ", c, ") \:2192 ", n, " < j - i) \:2227\n",
+      "        \:2200 (g : ", S, ".Iso) (Q : Set QuadPt), EdgeUniqueSet Q \:2192 (\:2200 q \:2208 quadsOf (", S, ".actT g ", X, "), q \:2208 Q) \:2192\n",
+      "          (\:2200 k, k \:2264 ", n, " \:2192\n",
+      "            (turtleMap prog Q)^[k] (", S, ".actC g ", c, ") = ", S, ".trace (", S, ".actT g ", X, ") (", S, ".actC g ", c, ") k) \:2227\n",
+      "          \:2200 i j, i < j \:2192 (turtleMap prog Q)^[i] (", S, ".actC g ", c, ") = (turtleMap prog Q)^[j] (", S, ".actC g ", c, ") \:2192 ", n, " < j - i := by\n",
       "  have hr : (\:27e8", id, ", ", tpLeanInt[rec["a"]], ", ", tpLeanInt[rec["b"]], ", ", ToString[First[rec["N"]]], "\:27e9 : O6Root) \:2208 o6Data := by simp [o6Data]\n",
       "  obtain \:27e8\:03c1, h\:03c1, hU\:27e9 := unbounded cert prog o1Data o6Data TurtleUnbounded.checkCertificate_ok\n",
       "    TurtleUnbounded.checkO1_ok TurtleUnbounded.checkO46_ok TurtleUnbounded.checkSide_ok\n",
@@ -485,7 +496,9 @@ tpUnboundedFinal[certName_String, B_Integer, recs_List] := Module[{one = Length[
       "  \:00b7 obtain \:27e8hlen, hx, hseg, hout, hF\:27e9 := hU (", m0, " + 2 * s) (by rw [hB]; omega)\n",
       "      (by show (", m0, " + 2 * s) % 2 = portParity cert ", id, "; rw [hpar]; omega)\n",
       "    rw [htyp] at hseg hout hF\n",
-      "    exact \:27e8by rw [hB] at hlen; omega, hx, hseg, hout, hF\:27e9\n"]];
+      "    exact \:27e8by rw [hB] at hlen; omega, hx, hseg, hout, hF, fun g Q hQ hsub =>\n",
+      "      hF g (turtleMap prog Q) (turtleMap_injective prog Q hQ)\n",
+      "        (fun x hx' hown => turtleMap_eq_next cert prog o1Data Q hQ _ hsub x hx' hown)\:27e9\n"]];
   StringJoin[
     "\n/-! ## ", certName, ": the checks, Lemma 2, and Theorem U(1) -/\n\n",
     "section\nopen TurtleO2 TurtleO1 TurtleO46 TurtleSound\n\n",

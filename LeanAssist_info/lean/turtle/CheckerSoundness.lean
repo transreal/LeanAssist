@@ -36,13 +36,13 @@ The finite obligations of a pass-substitution certificate are decided by Bool fu
    every isometric copy g X the orbit of the entry crossing under such a crossing map is the pass for
    N(r, m) steps and has no repetition within N(r, m) crossings.
 
-   The agreement of the crossing map with the turtle step is required on S-crossings only.  In the first
-   version (2026-10-16) it was required on every crossing into an owned rhomb; together with injectivity
-   that hypothesis cannot hold (`agree_all_unsat`: the rhomb a crossing leads into does not depend on its
-   command index, and the step maps the indices −1 and −2 to the same crossing), so the period clause was
-   vacuous.  That version also stated the pass only at some level (for every M there is m with N > M).
-   Corrected on 2026-12-01.  That a crossing map with the required properties exists for the turtle of a
-   Penrose rhomb tiling is not proved here.
+   The agreement of the crossing map with the turtle step is required on S-crossings only: required on every
+   crossing into an owned rhomb (first version, 2026-10-16) it cannot hold together with injectivity
+   (`agree_all_unsat`), so the period clause was vacuous; that version also stated the pass only at some level.
+   Corrected on 2026-12-01.
+4. **The turtle of a tiling** (last section): `turtleMap prog Q`, the crossing map of the turtle on a set Q of
+   rhombs with pairwise distinct directed edges, is injective and agrees with the step of every placed supertile
+   whose rhombs are in Q (`turtleMap_injective`, `turtleMap_eq_next`); `exists_crossing_map`, `unbounded_tiling`.
 
 ## Which fields of `PassSystem` are proved
 
@@ -2682,8 +2682,8 @@ rhombs owned by g X, the orbit of the entry crossing under F is the pass for N(r
 repetition within N(r, m) crossings (the orbit is infinite or its period exceeds N(r, m) S-moves).
 
 The agreement is required on S-crossings only: required on every crossing it could not hold
-(`agree_all_unsat`), and the statement would be vacuous.  That an injective F with this property exists for
-the turtle of a Penrose rhomb tiling is not proved here (it needs the facts (F1)–(F3) on the tilings). -/
+(`agree_all_unsat`), and the statement would be vacuous.  An injective F with this property exists
+(`exists_crossing_map`); for the turtle of a tiling that contains the rhombs of g X see `unbounded_tiling`. -/
 theorem TurtleSound.unbounded (c : Cert) (prog : List Cmd) (o1 : List O1Pass) (o6 : List O6Root)
     (hc : checkCertificate c = true) (h1 : checkO1 c prog o1 = true) (h46 : checkO46 c o1 o6 = true)
     (hside : checkSide c o1 = true) (hL2 : ExitProperty c prog o1) (r : O6Root) (hr : r ∈ o6)
@@ -2984,5 +2984,399 @@ theorem TurtleSound.root_recurrence_all (c : Cert) (o1 : List O1Pass) (o6 : List
   have := hall s
   simp only [x, Fin.getElem_fin, hri, show Rq c.B R.q + 2 * (s + 1) = Rq c.B R.q + 2 * s + 2 by omega] at this
   exact this
+
+end
+
+/-! ## the turtle of a tiling: an injective crossing map that agrees with the step of every patch -/
+
+section
+open TurtleO2 TurtleO1 TurtleO46 TurtleSound
+set_option linter.unnecessarySeqFocus false
+
+/-- the quarter turns of the heading edge made by a command: `R` 3, `L` 1 (as in `advance`) -/
+def TurtleSound.turnOf : Option Cmd → ℕ
+  | some Cmd.R => 3
+  | some Cmd.L => 1
+  | _ => 0
+
+/-- the quarter turns made by the commands number ci, …, ci + t − 1 (indices mod the length of the program) -/
+def TurtleSound.turnSum (prog : List Cmd) : ℕ → ℕ → ℕ
+  | _, 0 => 0
+  | ci, t + 1 => turnOf (nth prog (ci % prog.length)) + turnSum prog (ci + 1) t
+
+theorem TurtleSound.getQ_congr (q : QuadPt) {e e' : ℕ} (h : e % 4 = e' % 4) : getQ q e = getQ q e' := by
+  unfold getQ
+  rw [h]
+
+/-- what `advance` returns: after t commands `R` / `L` the first `S`, which crosses the heading edge turned
+by those commands -/
+theorem TurtleSound.advance_spec (prog : List Cmd) (q : QuadPt) :
+    ∀ (f e ci : ℕ) (r : Crs), advance prog q f e ci = some r →
+      ∃ t, t < f ∧ nth prog ((ci + t) % prog.length) = some Cmd.S ∧
+        (∀ k, k < t → nth prog ((ci + k) % prog.length) ≠ some Cmd.S) ∧
+        r = (getQ q (e + turnSum prog ci t), getQ q (e + turnSum prog ci t + 1),
+          (((ci + t) % prog.length : ℕ) : ℤ))
+  | 0, e, ci, r, h => by simp [advance] at h
+  | f + 1, e, ci, r, h => by
+    simp only [advance] at h
+    split at h
+    · rename_i hS
+      obtain rfl := Option.some.inj h
+      exact ⟨0, by omega, hS, fun k hk => absurd hk (by omega), rfl⟩
+    · rename_i hR
+      obtain ⟨t, ht, hSt, hav, rfl⟩ := advance_spec prog q f _ _ r h
+      refine ⟨t + 1, by omega, ?_, ?_, ?_⟩
+      · rw [show ci + (t + 1) = ci + 1 + t by omega]
+        exact hSt
+      · intro k hk
+        cases k with
+        | zero => rw [Nat.add_zero, hR]; simp
+        | succ k =>
+          rw [show ci + (k + 1) = ci + 1 + k by omega]
+          exact hav k (by omega)
+      · have e1 : ((e + 3) % 4 + turnSum prog (ci + 1) t) % 4 = (e + turnSum prog ci (t + 1)) % 4 := by
+          simp only [turnSum, hR, turnOf]
+          omega
+        have e2 : ((e + 3) % 4 + turnSum prog (ci + 1) t + 1) % 4 = (e + turnSum prog ci (t + 1) + 1) % 4 := by
+          simp only [turnSum, hR, turnOf]
+          omega
+        rw [getQ_congr q e1, getQ_congr q e2, show ci + 1 + t = ci + (t + 1) by omega]
+    · rename_i hL
+      obtain ⟨t, ht, hSt, hav, rfl⟩ := advance_spec prog q f _ _ r h
+      refine ⟨t + 1, by omega, ?_, ?_, ?_⟩
+      · rw [show ci + (t + 1) = ci + 1 + t by omega]
+        exact hSt
+      · intro k hk
+        cases k with
+        | zero => rw [Nat.add_zero, hL]; simp
+        | succ k =>
+          rw [show ci + (k + 1) = ci + 1 + k by omega]
+          exact hav k (by omega)
+      · have e1 : ((e + 1) % 4 + turnSum prog (ci + 1) t) % 4 = (e + turnSum prog ci (t + 1)) % 4 := by
+          simp only [turnSum, hL, turnOf]
+          omega
+        have e2 : ((e + 1) % 4 + turnSum prog (ci + 1) t + 1) % 4 = (e + turnSum prog ci (t + 1) + 1) % 4 := by
+          simp only [turnSum, hL, turnOf]
+          omega
+        rw [getQ_congr q e1, getQ_congr q e2, show ci + 1 + t = ci + (t + 1) by omega]
+    · cases h
+
+/-- `advance` succeeds when an `S` comes within the fuel -/
+theorem TurtleSound.advance_isSome (prog : List Cmd) (q : QuadPt) :
+    ∀ (f e ci : ℕ), (∃ t, t < f ∧ nth prog ((ci + t) % prog.length) = some Cmd.S) →
+      ∃ r, advance prog q f e ci = some r
+  | 0, e, ci, h => by
+    obtain ⟨t, ht, -⟩ := h
+    omega
+  | f + 1, e, ci, h => by
+    obtain ⟨t, ht, hS⟩ := h
+    have hpos : 0 < prog.length := by
+      cases hp : prog with
+      | nil => rw [hp] at hS; simp [nth] at hS
+      | cons a l => simp
+    have hnext : nth prog (ci % prog.length) ≠ some Cmd.S →
+        ∃ t', t' < f ∧ nth prog ((ci + 1 + t') % prog.length) = some Cmd.S := by
+      intro hne
+      cases t with
+      | zero => exact absurd hS hne
+      | succ t => exact ⟨t, by omega, by rw [show ci + 1 + t = ci + (t + 1) by omega]; exact hS⟩
+    simp only [advance]
+    split
+    · exact ⟨_, rfl⟩
+    · rename_i hR
+      exact advance_isSome prog q f _ _ (hnext (by rw [hR]; simp))
+    · rename_i hL
+      exact advance_isSome prog q f _ _ (hnext (by rw [hL]; simp))
+    · rename_i hnone
+      rw [nth_eq, List.getElem?_eq_none_iff] at hnone
+      exact absurd (Nat.mod_lt ci hpos) (by omega)
+
+/-- two positions i < i' of an `S` do not have the same next `S` (cyclically) -/
+theorem TurtleSound.nextS_lt_false (prog : List Cmd) (i i' t t' : ℕ) (hlt : i < i') (hi' : i' < prog.length)
+    (hS : nth prog i = some Cmd.S) (hS' : nth prog i' = some Cmd.S)
+    (hav : ∀ k, k < t → nth prog ((i + 1 + k) % prog.length) ≠ some Cmd.S)
+    (hav' : ∀ k, k < t' → nth prog ((i' + 1 + k) % prog.length) ≠ some Cmd.S)
+    (heq : (i + 1 + t) % prog.length = (i' + 1 + t') % prog.length) : False := by
+  have ht : t ≤ i' - i - 1 := by
+    by_contra hc
+    have h := hav (i' - i - 1) (by omega)
+    rw [show i + 1 + (i' - i - 1) = i' by omega, Nat.mod_eq_of_lt hi'] at h
+    exact h hS'
+  have ht' : t' ≤ prog.length + i - i' - 1 := by
+    by_contra hc
+    have h := hav' (prog.length + i - i' - 1) (by omega)
+    rw [show i' + 1 + (prog.length + i - i' - 1) = i + prog.length by omega, Nat.add_mod_right,
+      Nat.mod_eq_of_lt (by omega)] at h
+    exact h hS
+  rw [Nat.mod_eq_of_lt (show i + 1 + t < prog.length by omega)] at heq
+  by_cases hc : i' + 1 + t' < prog.length
+  · rw [Nat.mod_eq_of_lt hc] at heq
+    omega
+  · have h : (i' + 1 + t') % prog.length = i' + 1 + t' - prog.length := by
+      rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
+    rw [h] at heq
+    omega
+
+/-- the next `S` after an `S` (cyclically) determines it -/
+theorem TurtleSound.nextS_inj (prog : List Cmd) (i i' t t' : ℕ) (hi : i < prog.length) (hi' : i' < prog.length)
+    (hS : nth prog i = some Cmd.S) (hS' : nth prog i' = some Cmd.S)
+    (hav : ∀ k, k < t → nth prog ((i + 1 + k) % prog.length) ≠ some Cmd.S)
+    (hav' : ∀ k, k < t' → nth prog ((i' + 1 + k) % prog.length) ≠ some Cmd.S)
+    (heq : (i + 1 + t) % prog.length = (i' + 1 + t') % prog.length) : i = i' := by
+  rcases Nat.lt_trichotomy i i' with h | h | h
+  · exact (nextS_lt_false prog i i' t t' h hi' hS hS' hav hav' heq).elim
+  · exact h
+  · exact (nextS_lt_false prog i' i t' t h hi hS' hS hav' hav heq.symm).elim
+
+/-- the step of the turtle that enters the rhomb q through its edge eb with the crossing x (`nextIn` is this
+step in the rhomb found by `findEdge`) -/
+def TurtleSound.stepQ (prog : List Cmd) (q : QuadPt) (eb : ℕ) (x : Crs) : Crs :=
+  (advance prog q prog.length ((eb + 2) % 4) (x.2.2.toNat + 1)).getD x
+
+theorem TurtleSound.stepQ_SCross (prog : List Cmd) (q : QuadPt) (eb : ℕ) (x : Crs) (hx : SCross prog x) :
+    SCross prog (stepQ prog q eb x) := by
+  unfold stepQ
+  cases h : advance prog q prog.length ((eb + 2) % 4) (x.2.2.toNat + 1) with
+  | none => exact hx
+  | some r => exact advance_SCross prog q _ _ _ r h
+
+/-- from an S-crossing the step is a crossing of the rhomb entered, given by `advance_spec` -/
+theorem TurtleSound.stepQ_spec (prog : List Cmd) (q : QuadPt) (eb : ℕ) (x : Crs) (i : ℕ) (hi : i < prog.length)
+    (hS : nth prog i = some Cmd.S) (hxi : x.2.2 = (i : ℤ)) :
+    ∃ t, nth prog ((i + 1 + t) % prog.length) = some Cmd.S ∧
+      (∀ k, k < t → nth prog ((i + 1 + k) % prog.length) ≠ some Cmd.S) ∧
+      stepQ prog q eb x = (getQ q ((eb + 2) % 4 + turnSum prog (i + 1) t),
+        getQ q ((eb + 2) % 4 + turnSum prog (i + 1) t + 1), (((i + 1 + t) % prog.length : ℕ) : ℤ)) := by
+  have hto : x.2.2.toNat = i := by rw [hxi]; exact Int.toNat_natCast i
+  obtain ⟨r, hr⟩ := advance_isSome prog q prog.length ((eb + 2) % 4) (i + 1)
+    ⟨prog.length - 1, by omega, by
+      rw [show i + 1 + (prog.length - 1) = i + prog.length by omega, Nat.add_mod_right, Nat.mod_eq_of_lt hi]
+      exact hS⟩
+  obtain ⟨t, -, hSt, hav, rfl⟩ := advance_spec prog q _ _ _ r hr
+  refine ⟨t, hSt, hav, ?_⟩
+  unfold stepQ
+  rw [hto, hr]
+  rfl
+
+/-- **The turtle step is injective on S-crossings.**  Let Q be a family of rhombs with pairwise distinct
+directed edges.  If the S-crossings x and y enter the rhombs q and q' of Q (through the edges eb and eb') and
+the steps from x and from y are the same crossing, then x = y: the crossing made is a directed edge of one
+rhomb of Q only, which gives q = q' and the heading edge; the command index gives the position of the `S`
+before (`nextS_inj`), hence the commands `R` / `L` in between and the edge of entry. -/
+theorem TurtleSound.stepQ_inj (prog : List Cmd) (Q : QuadPt → Prop)
+    (hQ : ∀ q, Q q → ∀ q', Q q' → ∀ e, e < 4 → ∀ e', e' < 4 → getQ q e = getQ q' e' →
+      getQ q (e + 1) = getQ q' (e' + 1) → q = q' ∧ e = e')
+    (x y : Crs) (hx : SCross prog x) (hy : SCross prog y)
+    (q : QuadPt) (eb : ℕ) (hq : Q q) (heb : eb < 4) (h1 : getQ q eb = x.2.1) (h2 : getQ q (eb + 1) = x.1)
+    (q' : QuadPt) (eb' : ℕ) (hq' : Q q') (heb' : eb' < 4) (h1' : getQ q' eb' = y.2.1)
+    (h2' : getQ q' (eb' + 1) = y.1)
+    (h : stepQ prog q eb x = stepQ prog q' eb' y) : x = y := by
+  obtain ⟨i, hi, hS, hxi⟩ := hx
+  obtain ⟨i', hi', hS', hyi⟩ := hy
+  obtain ⟨t, hSt, hav, hsx⟩ := stepQ_spec prog q eb x i hi hS hxi
+  obtain ⟨t', hSt', hav', hsy⟩ := stepQ_spec prog q' eb' y i' hi' hS' hyi
+  rw [hsx, hsy] at h
+  simp only [Prod.mk.injEq, Nat.cast_inj] at h
+  obtain ⟨ha, hb, hidx⟩ := h
+  -- the command index: the same `S` before, the same commands in between
+  have hii : i = i' := nextS_inj prog i i' t t' hi hi' hS hS' hav hav' hidx
+  subst hii
+  have htt : t = t' := by
+    rcases Nat.lt_trichotomy t t' with hlt | heq | hlt
+    · exact absurd hSt (hav' t hlt)
+    · exact heq
+    · exact absurd hSt' (hav t' hlt)
+  subst htt
+  -- the crossing made: one rhomb, one edge
+  have ha' : getQ q (((eb + 2) % 4 + turnSum prog (i + 1) t) % 4) =
+      getQ q' (((eb' + 2) % 4 + turnSum prog (i + 1) t) % 4) := by
+    rw [getQ_congr q (Nat.mod_mod _ 4), getQ_congr q' (Nat.mod_mod _ 4)]
+    exact ha
+  have hb' : getQ q (((eb + 2) % 4 + turnSum prog (i + 1) t) % 4 + 1) =
+      getQ q' (((eb' + 2) % 4 + turnSum prog (i + 1) t) % 4 + 1) := by
+    rw [getQ_congr q (show (((eb + 2) % 4 + turnSum prog (i + 1) t) % 4 + 1) % 4 =
+        ((eb + 2) % 4 + turnSum prog (i + 1) t + 1) % 4 by omega),
+      getQ_congr q' (show (((eb' + 2) % 4 + turnSum prog (i + 1) t) % 4 + 1) % 4 =
+        ((eb' + 2) % 4 + turnSum prog (i + 1) t + 1) % 4 by omega)]
+    exact hb
+  obtain ⟨hqq, hee⟩ := hQ q hq q' hq' _ (Nat.mod_lt _ (by omega)) _ (Nat.mod_lt _ (by omega)) ha' hb'
+  subst hqq
+  have hebeq : eb = eb' := by omega
+  subst hebeq
+  exact Prod.ext (h2.symm.trans h2') (Prod.ext (h1.symm.trans h1') (hxi.trans hyi.symm))
+
+/-- the crossing leads into a rhomb of the list -/
+def TurtleSound.EntersIn (qs : List QuadPt) (x : Crs) : Prop :=
+  ∃ q ∈ qs, ∃ e, e < 4 ∧ getQ q e = x.2.1 ∧ getQ q (e + 1) = x.1
+
+theorem TurtleSound.nextIn_eq_stepQ (prog : List Cmd) (qs : List QuadPt) (x : Crs) (q : QuadPt) (eb : ℕ)
+    (h : findEdge qs x.2.1 x.1 = some (q, eb)) : nextIn prog qs x = stepQ prog q eb x := by
+  unfold nextIn stepQ
+  rw [h]
+
+/-- the turtle step of a list of rhombs with unique directed edges is injective on the S-crossings into
+its rhombs -/
+theorem TurtleSound.nextIn_inj (prog : List Cmd) (qs : List QuadPt) (hu : EdgeUnique qs) (x y : Crs)
+    (hx : SCross prog x) (hy : SCross prog y) (ex : EntersIn qs x) (ey : EntersIn qs y)
+    (h : nextIn prog qs x = nextIn prog qs y) : x = y := by
+  obtain ⟨q0, hq0, e0, he0, a1, a2⟩ := ex
+  obtain ⟨q0', hq0', e0', he0', b1, b2⟩ := ey
+  obtain ⟨q, eb, hf⟩ := findEdge_isSome qs x.2.1 x.1 q0 hq0 e0 he0 a1 a2
+  obtain ⟨q', eb', hf'⟩ := findEdge_isSome qs y.2.1 y.1 q0' hq0' e0' he0' b1 b2
+  obtain ⟨hq, heb, h1, h2⟩ := findEdge_spec qs _ _ _ _ hf
+  obtain ⟨hq', heb', h1', h2'⟩ := findEdge_spec qs _ _ _ _ hf'
+  rw [nextIn_eq_stepQ prog qs x q eb hf, nextIn_eq_stepQ prog qs y q' eb' hf'] at h
+  exact stepQ_inj prog (fun q => q ∈ qs) hu x y hx hy q eb hq heb h1 h2 q' eb' hq' heb' h1' h2' h
+
+/-- **Rhombs of a tiling.**  A set of rhombs whose directed edges are pairwise distinct, as (rhomb, edge)
+pairs: the rhombs of a rhomb tiling of the plane or of any part of one (two rhombs with a common directed edge
+overlap), each rhomb written once, with its vertices in counter-clockwise order (as `ownedQuads` writes it:
+from the vertex A of its positively oriented triangle).  The owned rhombs of a placed supertile are such a set
+(`edgeUniqueSet_tile`, the axiom `TurtleGeom.edgeUnique`), and so is the union of an increasing sequence of
+placed supertiles (`edgeUniqueSet_chain`). -/
+def TurtleSound.EdgeUniqueSet (Q : Set QuadPt) : Prop :=
+  ∀ q ∈ Q, ∀ q' ∈ Q, ∀ e, e < 4 → ∀ e', e' < 4 → getQ q e = getQ q' e' → getQ q (e + 1) = getQ q' (e' + 1) →
+    q = q' ∧ e = e'
+
+/-- the crossing leads into a rhomb of the set -/
+def TurtleSound.EntersSet (Q : Set QuadPt) (x : Crs) : Prop :=
+  ∃ q ∈ Q, ∃ e, e < 4 ∧ getQ q e = x.2.1 ∧ getQ q (e + 1) = x.1
+
+open Classical in
+/-- **The crossing map of the turtle in a tiling Q.**  On an S-crossing into a rhomb of Q: the turtle step in
+that rhomb (`stepQ`: the commands `R` / `L` up to the next `S`, which crosses the heading edge).  On the other
+elements of `Crs` (command index not the position of an `S`, or no rhomb of Q behind the edge), which no
+turtle of Q reaches, the command index is moved out of the range of the program, so that the map is injective
+on all of `Crs`. -/
+noncomputable def TurtleSound.turtleMap (prog : List Cmd) (Q : Set QuadPt) (x : Crs) : Crs :=
+  if h : SCross prog x ∧ EntersSet Q x then stepQ prog h.2.choose h.2.choose_spec.2.choose x
+  else (x.1, x.2.1, if 0 ≤ x.2.2 then x.2.2 + (prog.length : ℤ) else x.2.2)
+
+theorem TurtleSound.turtleMap_pos (prog : List Cmd) (Q : Set QuadPt) (x : Crs)
+    (h : SCross prog x ∧ EntersSet Q x) :
+    ∃ q eb, q ∈ Q ∧ eb < 4 ∧ getQ q eb = x.2.1 ∧ getQ q (eb + 1) = x.1 ∧
+      turtleMap prog Q x = stepQ prog q eb x := by
+  refine ⟨h.2.choose, h.2.choose_spec.2.choose, h.2.choose_spec.1, h.2.choose_spec.2.choose_spec.1,
+    h.2.choose_spec.2.choose_spec.2.1, h.2.choose_spec.2.choose_spec.2.2, ?_⟩
+  unfold turtleMap
+  rw [dif_pos h]
+
+theorem TurtleSound.turtleMap_neg (prog : List Cmd) (Q : Set QuadPt) (x : Crs)
+    (h : ¬ (SCross prog x ∧ EntersSet Q x)) :
+    turtleMap prog Q x = (x.1, x.2.1, if 0 ≤ x.2.2 then x.2.2 + (prog.length : ℤ) else x.2.2) := by
+  unfold turtleMap
+  rw [dif_neg h]
+
+/-- **The crossing map of the turtle in a tiling is injective** (the turtle is reversible). -/
+theorem TurtleSound.turtleMap_injective (prog : List Cmd) (Q : Set QuadPt) (hQ : EdgeUniqueSet Q) :
+    Function.Injective (turtleMap prog Q) := by
+  intro x y hxy
+  by_cases hx : SCross prog x ∧ EntersSet Q x
+  · obtain ⟨q, eb, hq, heb, h1, h2, hfx⟩ := turtleMap_pos prog Q x hx
+    by_cases hy : SCross prog y ∧ EntersSet Q y
+    · obtain ⟨q', eb', hq', heb', h1', h2', hfy⟩ := turtleMap_pos prog Q y hy
+      rw [hfx, hfy] at hxy
+      exact stepQ_inj prog (fun q => q ∈ Q) hQ x y hx.1 hy.1 q eb hq heb h1 h2 q' eb' hq' heb' h1' h2' hxy
+    · exfalso
+      obtain ⟨j, hj, -, hidx⟩ := stepQ_SCross prog q eb x hx.1
+      rw [← hfx, hxy, turtleMap_neg prog Q y hy] at hidx
+      simp only at hidx
+      split_ifs at hidx <;> omega
+  · by_cases hy : SCross prog y ∧ EntersSet Q y
+    · exfalso
+      obtain ⟨q', eb', hq', heb', h1', h2', hfy⟩ := turtleMap_pos prog Q y hy
+      obtain ⟨j, hj, -, hidx⟩ := stepQ_SCross prog q' eb' y hy.1
+      rw [← hfy, ← hxy, turtleMap_neg prog Q x hx] at hidx
+      simp only at hidx
+      split_ifs at hidx <;> omega
+    · rw [turtleMap_neg prog Q x hx, turtleMap_neg prog Q y hy] at hxy
+      simp only [Prod.mk.injEq] at hxy
+      obtain ⟨e1, e2, e3⟩ := hxy
+      refine Prod.ext e1 (Prod.ext e2 ?_)
+      split_ifs at e3 <;> omega
+
+/-- **Locality.**  On an S-crossing into a rhomb of a list qs of rhombs of the tiling Q, the crossing map of
+the turtle of Q is the turtle step computed in qs. -/
+theorem TurtleSound.turtleMap_eq_nextIn (prog : List Cmd) (Q : Set QuadPt) (hQ : EdgeUniqueSet Q)
+    (qs : List QuadPt) (hsub : ∀ q ∈ qs, q ∈ Q) (x : Crs) (hx : SCross prog x) (ex : EntersIn qs x) :
+    turtleMap prog Q x = nextIn prog qs x := by
+  obtain ⟨q0, hq0, e0, he0, a1, a2⟩ := ex
+  obtain ⟨q', eb', hf⟩ := findEdge_isSome qs x.2.1 x.1 q0 hq0 e0 he0 a1 a2
+  obtain ⟨hq', heb', h1', h2'⟩ := findEdge_spec qs _ _ _ _ hf
+  obtain ⟨q, eb, hq, heb, h1, h2, hfx⟩ :=
+    turtleMap_pos prog Q x ⟨hx, q0, hsub q0 hq0, e0, he0, a1, a2⟩
+  obtain ⟨rfl, rfl⟩ := hQ q hq q' (hsub q' hq') eb heb eb' heb' (h1.trans h1'.symm) (h2.trans h2'.symm)
+  rw [hfx, nextIn_eq_stepQ prog qs x q eb hf]
+
+theorem TurtleSound.edgeUniqueSet_tile (X : Tile) : EdgeUniqueSet {q | q ∈ quadsOf X} :=
+  fun q hq q' hq' => edgeUnique_tile X q hq q' hq'
+
+/-- the union of an increasing sequence of placed supertiles is a set of rhombs with unique directed edges
+(the tilings obtained as limits of supertiles) -/
+theorem TurtleSound.edgeUniqueSet_chain (X : ℕ → Tile)
+    (hX : ∀ n, ∀ q ∈ quadsOf (X n), q ∈ quadsOf (X (n + 1))) :
+    EdgeUniqueSet {q | ∃ n, q ∈ quadsOf (X n)} := by
+  have hmono : ∀ n d, ∀ q ∈ quadsOf (X n), q ∈ quadsOf (X (n + d)) := by
+    intro n d
+    induction d with
+    | zero => exact fun q hq => hq
+    | succ d ih => exact fun q hq => hX (n + d) q (ih q hq)
+  rintro q ⟨n, hq⟩ q' ⟨n', hq'⟩
+  have a : q ∈ quadsOf (X (n + n')) := hmono n n' q hq
+  have b : q' ∈ quadsOf (X (n + n')) := by
+    rw [Nat.add_comm]
+    exact hmono n' n q' hq'
+  exact edgeUnique_tile (X (n + n')) q a q' b
+
+/-- the crossing map of the turtle of a tiling Q agrees with the turtle step of every placed supertile whose
+owned rhombs are rhombs of Q, on the S-crossings into those rhombs -/
+theorem TurtleSound.turtleMap_eq_next (c : Cert) (prog : List Cmd) (o1 : List O1Pass) (Q : Set QuadPt)
+    (hQ : EdgeUniqueSet Q) (X : (turtleSystem c prog o1).Tile) (hX : ∀ q ∈ quadsOf X, q ∈ Q) (x : Crs)
+    (hx : SCross prog x)
+    (hown : (turtleSystem c prog o1).owned X ((turtleSystem c prog o1).enters x)) :
+    turtleMap prog Q x = (turtleSystem c prog o1).next X x :=
+  turtleMap_eq_nextIn prog Q hQ (quadsOf X) hX x hx hown
+
+/-- **The hypotheses on the crossing map in `TurtleSound.unbounded` can be met.**  For every placed supertile
+X there is an injective crossing map that agrees with the turtle step of X on the S-crossings into the rhombs
+owned by X: the crossing map of the turtle of the rhombs of X.  (With the first version of the hypotheses
+there was none, `agree_all_unsat`.) -/
+theorem TurtleSound.exists_crossing_map (c : Cert) (prog : List Cmd) (o1 : List O1Pass)
+    (X : (turtleSystem c prog o1).Tile) :
+    ∃ F : Crs → Crs, Function.Injective F ∧
+      ∀ x, SCross prog x → (turtleSystem c prog o1).owned X ((turtleSystem c prog o1).enters x) →
+        F x = (turtleSystem c prog o1).next X x :=
+  ⟨turtleMap prog {q | q ∈ quadsOf X}, turtleMap_injective prog _ (edgeUniqueSet_tile X),
+    fun x hx hown => turtleMap_eq_next c prog o1 _ (edgeUniqueSet_tile X) X (fun _ hq => hq) x hx hown⟩
+
+/-- **Theorem U(1) in a tiling.**  As `TurtleSound.unbounded`, with the crossing map of the turtle of a
+tiling in place of an assumed map F: for every root r whose entry port has the command index of an `S`, every
+level m ≥ B of its parity, every isometry g and every set Q of rhombs with pairwise distinct directed edges
+that contains the rhombs owned by g X (X the standard level-m supertile of the root's type), the orbit of the
+entry crossing of g X under the turtle of Q is the root's pass for N(r, m) > (m − B) / 2 steps and has no
+repetition within N(r, m) crossings. -/
+theorem TurtleSound.unbounded_tiling (c : Cert) (prog : List Cmd) (o1 : List O1Pass) (o6 : List O6Root)
+    (hc : checkCertificate c = true) (h1 : checkO1 c prog o1 = true) (h46 : checkO46 c o1 o6 = true)
+    (hside : checkSide c o1 = true) (hL2 : ExitProperty c prog o1) (r : O6Root) (hr : r ∈ o6)
+    (hentry : entryIsS c prog r.id = true) :
+    ∃ ρ : (turtleSystem c prog o1).Fam, ρ.1 = r.id ∧ ∀ m : ℕ, c.B ≤ m → m % 2 = portParity c r.id →
+      (m - c.B) / 2 < (turtleSystem c prog o1).N ρ m ∧
+      ∀ (g : (turtleSystem c prog o1).Iso) (Q : Set QuadPt), EdgeUniqueSet Q →
+        (∀ q ∈ quadsOf ((turtleSystem c prog o1).actT g
+          ((turtleSystem c prog o1).std ((turtleSystem c prog o1).typ ρ) m)), q ∈ Q) →
+        (∀ k, k ≤ (turtleSystem c prog o1).N ρ m →
+          (turtleMap prog Q)^[k] ((turtleSystem c prog o1).actC g ((turtleSystem c prog o1).portIn ρ m)) =
+            (turtleSystem c prog o1).trace
+              ((turtleSystem c prog o1).actT g ((turtleSystem c prog o1).std ((turtleSystem c prog o1).typ ρ) m))
+              ((turtleSystem c prog o1).actC g ((turtleSystem c prog o1).portIn ρ m)) k) ∧
+        ∀ i j, i < j →
+          (turtleMap prog Q)^[i] ((turtleSystem c prog o1).actC g ((turtleSystem c prog o1).portIn ρ m)) =
+            (turtleMap prog Q)^[j] ((turtleSystem c prog o1).actC g ((turtleSystem c prog o1).portIn ρ m)) →
+          (turtleSystem c prog o1).N ρ m < j - i := by
+  obtain ⟨ρ, hρ, hU⟩ := unbounded c prog o1 o6 hc h1 h46 hside hL2 r hr hentry
+  refine ⟨ρ, hρ, fun m hmB hmpar => ?_⟩
+  obtain ⟨hN, -, -, -, hF⟩ := hU m hmB hmpar
+  exact ⟨hN, fun g Q hQ hsub => hF g (turtleMap prog Q) (turtleMap_injective prog Q hQ)
+    (fun x hx hown => turtleMap_eq_next c prog o1 Q hQ _ hsub x hx hown)⟩
 
 end

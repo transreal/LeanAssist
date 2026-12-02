@@ -42,7 +42,7 @@
 | `TurtleGeom.exitProperty_cert2_SSSR_1p_1` (生成ファイル) | 補題 2 (出口性質): m ≥ 6 で H(m) なら、偶奇 m+1 の各族の最後の子の出口を親の標準超タイル (レベル m+1) に置くと、その crossing の先の菱形は親に所有されない | 論文の補題 2 (O5 の条件 (i)–(iii) + 平面幾何)。O5 は `TurtleO5_template.lean` で Lean 検査済。`#eval` で子レベル 6・7 (親レベル 7・8) の全 30 族を確認 |
 | propext, Classical.choice, Quot.sound | Lean/Mathlib の標準公理 | — |
 
-定理 U(2) (hull のコンパクト性) と、モデルが実際のタイル張りのタートルを表すこと (X の所有菱形の中ではタートルの動きが X だけで決まる) は公理にしていない: 後者は最終定理の仮定 (crossing 写像 F が g X の所有菱形への S 交差の上でタートルの一歩と一致する) として明示されている。この仮定を満たす単射な F が実際のタイル張りのタートルから得られること (仮定が満たせること) は、Lean の中では示していない (§8)。
+定理 U(2) (hull のコンパクト性) と、モデルが実際のタイル張りのタートルを表すこと (X の所有菱形の中ではタートルの動きが X だけで決まる) は公理にしていない: 後者は最終定理の仮定 (crossing 写像 F が g X の所有菱形への S 交差の上でタートルの一歩と一致する) として明示されている。この仮定を満たす単射な F が存在すること、および有向辺が重ならない菱形の集合 Q (タイル張りの菱形) の上のタートルの crossing 写像 `turtleMap prog Q` がその 1 つであることは、Lean の中で示した (§9、2026-12-01)。実際の Penrose タイル張りの菱形がそのような集合であり、各レベルの超タイルの写しを含むことは古典的事実で、Lean の外にある。
 
 ### `PassSystem` のフィールド (具体化 `TurtleSound.turtleSystem`)
 
@@ -139,5 +139,24 @@
 
 残っていること:
 
-* **訂正後の仮定を満たす F の存在は Lean の中で示していない。** 実際のタイル張り T について、T の辺を横切る S 交差の上ではタートルの次の crossing、それ以外では恒等写像とする F が条件を満たす、という議論 (補題 1 の可逆性、辺と辺で接すること、(F3)) は Lean の外にある。傍証として、標準超タイル (4 型、レベル 5・7・8) と 4 つの命令列について、所有菱形への S 交差の上で `nextIn` が単射で、像が S 交差であることを Mathematica で確かめた (最大 25,860 個)。
+* **訂正後の仮定を満たす F の存在** → 同じ日に Lean の中で示した (§9)。それまでの傍証: 標準超タイル (4 型、レベル 5・7・8) と 4 つの命令列について、所有菱形への S 交差の上で `nextIn` が単射で、像が S 交差であることを Mathematica で確かめた (最大 25,860 個)。
 * 教訓: 写像や構造を仮定に取る定理は、仮定を満たす例を具体的なモデルの中で作るか、少なくとも「仮定 ⇒ False」が導けないことを試す。`PassInduction.toy` は抽象構造の仮定の両立しか示さず、具体化で生じたこの矛盾は見えなかった。
+
+## 9. 2026-12-01 (続き): タイル張りのタートルの写像 `turtleMap` — 仮定を満たす F の存在
+
+§8 の訂正の後に残っていた「訂正後の仮定を満たす F の存在」を、`CheckerSoundness.lean` の最後の節 (the turtle of a tiling) で示した。新しい公理は無い。
+
+* **タイル張りの扱い。** タイル張り (またはその一部) を、有向辺が (菱形, 辺) の組として互いに異なる菱形の集合 `EdgeUniqueSet Q` (`Q : Set QuadPt`) として扱う。各菱形は 1 度だけ、`ownedQuads` と同じ書き方 (正の向きの三角形の頂点 A から反時計回り) で入っているものとする。置かれた超タイルの所有菱形はその例 (`edgeUniqueSet_tile`、公理 `TurtleGeom.edgeUnique`)、包含で増えていく超タイルの列の合併もその例 (`edgeUniqueSet_chain`)。
+* **一歩の記述。** `stepQ prog q eb x` は、菱形 q に辺 eb から crossing x で入ったタートルの一歩 (`nextIn` は `findEdge` で見つけた菱形での `stepQ`: `nextIn_eq_stepQ`)。`advance_spec`: `advance` の返す crossing は、t 個の R / L の後の最初の S が横切る辺で、向きは `turnSum` だけ回り、命令の番号は (ci + t) mod |P|。`nextS_inj`: S の位置は、その次の S の位置 (巡回) から決まる。
+* **`stepQ_inj` (単射性の核)。** Q の菱形に入る 2 つの S 交差 x, y の一歩が同じ crossing なら x = y。証明: 一歩の結果は Q のただ 1 つの菱形のただ 1 つの有向辺 (`EdgeUniqueSet`) なので、菱形と出た辺が一致する。命令の番号から前の S の位置が一致し (`nextS_inj`)、間の R / L と回った量が一致するので、入った辺が一致する。幾何の公理に依らない (`propext`・`Classical.choice`・`Quot.sound` のみ)。
+* **`turtleMap prog Q : Crs → Crs`** (noncomputable)。Q の菱形に入る S 交差の上では `stepQ`。それ以外の `Crs` の元 (命令の番号が S の位置でない、または辺の先に Q の菱形が無い。Q の上のタートルはこれらに到達しない) では、命令の番号を命令列の範囲の外へずらす (i ≥ 0 なら i + |P|、i < 0 ならそのまま)。`turtleMap_injective`: `EdgeUniqueSet Q` のもとで `Crs` 全体の上で単射 (幾何の公理なし)。`turtleMap_eq_nextIn` / `turtleMap_eq_next`: Q に含まれる菱形のリスト (置かれた超タイル) の一歩と、その菱形への S 交差の上で一致する (局所性)。
+* **`exists_crossing_map`。** どの置かれた超タイル X についても、`unbounded` が F に置く仮定を満たす写像がある (X の所有菱形の `turtleMap`)。最初の版の仮定では存在しなかった (`agree_all_unsat`) ことと対になる。
+* **`unbounded_tiling` と、生成される最終定理の最後の節。** g X の所有菱形を含む任意の Q (`EdgeUniqueSet Q`) について、`turtleMap prog Q` のもとで入口の crossing の軌道は N(r, m) 回目まで pass に一致し、N(r, m) 以内で繰り返さない。crossing 写像を仮定に取らない形で、F についての節に `turtleMap prog Q` を代入して得る。
+
+確かめ (2026-12-01、StrixHalo128): 新しい節は 1 回目の検査で通った (誤り・警告なし)。cert2_SSSR_1p_1 は `LeanTurtleUnbounded` で Proved (50.9 s、kernel のみ、最終定理の公理は従来と同じ 5 つ)。22 証明書の結果は `lean/turtle/U1_results.md`。
+
+Lean の外に残ること:
+
+* 実際の Penrose 菱形タイル張り T の菱形の集合が `EdgeUniqueSet` を満たし (菱形が重ならない)、各レベルの超タイルの写し g X の所有菱形を含むこと (古典的事実 (F1)〜(F3))。
+* T の上のタートルが、T の辺を横切る S 交差の上で `turtleMap prog Q` と同じ規則で動くこと。これは `stepQ` (= `advance`) の定義と論文のタートルの規則との読み合わせであり、証明すべき命題ではなく定義の対応である。
+* 定理 U(2) (hull のコンパクト性による無限周期の軌道の存在) は従来どおり対象外。
